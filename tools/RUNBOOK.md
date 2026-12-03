@@ -22,7 +22,11 @@ Weeks start on Fridays, counted from 2026-12-18. The target is the earliest such
 
 `python3 tools/batch.py used` lists the weeks on file and every title and theme already taken.
 
-Then look at open pull requests: `gh pr list -R spaceludwig/heavy-mental --state open`.
+Then look at open pull requests (the `gh pr` commands do not work in these sessions; use the REST form):
+
+```
+gh api "repos/spaceludwig/heavy-mental/pulls?state=open" --jq '.[] | "\(.number) \(.head.ref) \(.html_url)"'
+```
 
 - If one is already open for your target week (branch `batch/<friday>`), do not write another. Say in your
   final message that the earlier batch is still waiting for review, link it, and stop.
@@ -133,9 +137,12 @@ git add docs/puzzles/<friday>.json tools/data/ban.txt
 git commit -m "Puzzles for <friday> week"
 git push -u origin batch/<friday>
 python3 tools/batch.py review docs/puzzles/<friday>.json > work/REVIEW.md
-gh pr create -R spaceludwig/heavy-mental --base main --head batch/<friday> \
-    --title "Puzzles for <d Mon> to <d Mon YYYY>" --body-file work/REVIEW.md
+gh api repos/spaceludwig/heavy-mental/pulls -f title="Puzzles for <d Mon> to <d Mon YYYY>" \
+    -f head="batch/<friday>" -f base=main -F body=@work/REVIEW.md --jq .html_url
 ```
+
+If the push works but the pull request cannot be opened, give the owner this link instead, which opens
+one in a tap: `https://github.com/spaceludwig/heavy-mental/compare/main...batch/<friday>?expand=1`
 
 The pull request must contain only that week's puzzle file and, if you added to it, the ban list.
 Do not touch `src/`, `docs/index.html`, or any other week.
