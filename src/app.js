@@ -1,0 +1,445 @@
+'use strict';
+const D=/*DATA*/null;
+D.five=D.five.split(' ');
+const $=(s,r=document)=>r.querySelector(s);
+const app=$('#app');
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p){const v=p[a];if(a==='class')e.className=v;else if(a.startsWith('on'))e.addEventListener(a.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(a,v===true?'':v)}for(const c of k.flat(3))if(c!=null&&c!==false&&c!=='')e.append(c.nodeType?c:document.createTextNode(c));return e};
+const svg=(t,p={},...k)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const a in p)a.startsWith('on')?e.addEventListener(a.slice(2),p[a]):e.setAttribute(a,p[a]);for(const c of k.flat(3))if(c)e.append(c);return e};
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+
+/* ---------- days and seeded draws ---------- */
+const dayNum=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+const EPOCH=dayNum(new Date(2026,11,3));
+let TODAY=dayNum(new Date());
+const dkey=n=>new Date(n*864e5).toISOString().slice(0,10);
+const num=d=>d-EPOCH+1;
+function rng(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=(h^h>>>16)>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function perm(n,seed){const r=rng(seed),p=[...Array(n).keys()];for(let j=n-1;j>0;j--){const k=Math.floor(r()*(j+1));[p[j],p[k]]=[p[k],p[j]]}return p}
+/* Each bank is reshuffled once per cycle, so nothing repeats until the whole bank has been used. */
+function pick(bank,day,salt){const n=bank.length,cyc=Math.floor(day/n),i=((day%n)+n)%n;return bank[perm(n,salt+cyc)[i]]}
+/* The crossword bank grew from 14 to 28 on day 2. Earlier days keep their original draw;
+   the next 14 days serve the new grids, then all 28 are reshuffled every cycle. */
+/* Weekly batches live in puzzles/<friday>.json and reach the site by merged pull request.
+   A dated entry replaces that day's draw from the rotation. Weeks run Friday to Thursday from 18 Dec 2026. */
+const BATCH0=EPOCH+15,BX={xw:{},st:{}},bSeen={};
+const weekOf=d=>BATCH0+7*Math.floor((d-BATCH0)/7);
+const okXw=x=>x&&x.d&&x.t&&x.c&&Array.isArray(x.g)&&x.g.length===9&&x.g.every(r=>typeof r==='string'&&r.length===9);
+const okSt=x=>x&&x.d&&x.c&&x.s&&typeof x.g==='string'&&x.g.length===48&&Array.isArray(x.w)&&x.w.length>2;
+function loadBatches(){const ws=[...new Set([TODAY,TODAY-1].filter(d=>d>=BATCH0).map(weekOf))].filter(w=>!bSeen[w]);
+  return Promise.all(ws.map(w=>fetch('puzzles/'+dkey(w)+'.json').then(r=>{if(r.ok)return r.json();if(r.status===404)bSeen[w]=1;return null}).then(b=>{if(!b)return;bSeen[w]=1;
+    for(const x of b.crosswords||[])if(okXw(x))BX.xw[x.d]=x;for(const x of b.boards||[])if(okSt(x))BX.st[x.d]=x}).catch(()=>{})))}
+function midPick(day){const b=BX.xw[dkey(day)];if(b)return b;if(day<=EPOCH)return pick(D.xw.slice(0,14),day,'mid');
+  const k=day-EPOCH-1,n=D.xw.length;
+  if(k<14)return D.xw[14+perm(14,'mid-new')[k]];
+  const j=k-14,c=Math.floor(j/n);return D.xw[perm(n,'mid-all'+c)[j%n]]}
+function looseBoard(day){const b=BX.st[dkey(day)];if(b)return b;const n=D.st.length/3,cyc=Math.floor(day/n),i=((day%n)+n)%n;return D.st[perm(n,'loose'+cyc)[i]*3+((cyc%3)+3)%3]}
+
+/* ---------- saved state (this browser only) ---------- */
+const KEY='heavy-mental-v1';
+const S=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}s.settings=Object.assign({theme:'auto',cb:false,hard:false},s.settings);s.stats=s.stats||{};s.days=s.days||{};s.seen=s.seen||{};for(const k in s.days)if(k<dkey(TODAY-2))delete s.days[k];return s})();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const G=id=>{const k=dkey(TODAY),d=S.days[k]||(S.days[k]={});return d[id]||(d[id]={})};
+const stat=id=>S.stats[id]||(S.stats[id]={played:0,wins:0,streak:0,max:0,dist:{}});
+function record(id,won,bucket){const s=stat(id);if(s.lastPlayed===TODAY)return;s.lastPlayed=TODAY;s.played++;if(won){s.wins++;s.streak=s.lastWin===TODAY-1?s.streak+1:1;s.lastWin=TODAY;s.max=Math.max(s.max,s.streak);if(bucket!=null){s.dist[bucket]=(s.dist[bucket]||0)+1;s.lastBucket=bucket}}else s.streak=0;save()}
+const hostTheme=document.documentElement.getAttribute('data-theme');
+function applySettings(){const r=document.documentElement,t=S.settings.theme;if(t==='auto'){hostTheme?r.setAttribute('data-theme',hostTheme):r.removeAttribute('data-theme')}else r.setAttribute('data-theme',t);S.settings.cb?r.setAttribute('data-cb','1'):r.removeAttribute('data-cb')}
+
+/* ---------- dictionary ---------- */
+let VALID=null,COMMON=null,dictP=null;
+function loadDict(){return dictP||(dictP=fetch('words.csv').then(r=>{if(!r.ok)throw new Error('dictionary');return r.text()}).then(t=>{const v=new Set(),c=new Set(),L=t.split('\n');for(let i=1;i<L.length;i++){const l=L[i],k=l.indexOf(',');if(k<1)continue;const w=l.slice(0,k);v.add(w);if(l.charCodeAt(k+1)===49)c.add(w)}VALID=v;COMMON=c}).then(loadBatches).catch(e=>{dictP=null;throw e}))}
+
+/* ---------- small UI parts ---------- */
+let cur={},toastT;
+function toast(m,ms=1900){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+function closeSheet(){const s=cur.sheet;if(!s)return;cur.sheet=null;s.classList.remove('on');setTimeout(()=>s.remove(),reduce?0:280)}
+function sheet(title,body){if(cur.sheet){cur.sheet.remove();cur.sheet=null}const s=el('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':title},el('div',{class:'sheet-back',onclick:closeSheet}),el('div',{class:'sheet-panel'},el('div',{class:'sheet-head'},el('h2',{},title),el('button',{class:'x',onclick:closeSheet},'Close')),el('div',{class:'sheet-body'},body)));document.body.append(s);cur.sheet=s;s.offsetWidth;s.classList.add('on')}
+const toggle=(on,fn,label)=>{const b=el('button',{class:'tog','aria-pressed':String(!!on),'aria-label':label,onclick:()=>{const v=b.getAttribute('aria-pressed')!=='true';if(fn(v)===false)return;b.setAttribute('aria-pressed',String(v))}});return b};
+const armBtn=(label,armed,fn,cls='warn')=>{let a=false;const b=el('button',{class:cls,onclick:()=>{if(a)return fn();a=true;b.textContent=armed}},label);return b};
+const swash=cls=>svg('svg',{class:cls,viewBox:'0 0 240 14','aria-hidden':'true'},svg('path',{d:'M3 9 C 36 1, 62 14, 98 7 S 168 2, 196 8 S 226 11, 237 5',pathLength:'1'}));
+function copy(text,btn){const label=btn.textContent;const ok=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent=label,1500)};const fail=()=>{const ta=el('textarea',{class:'copybox',id:'copybox',readonly:true,rows:Math.min(9,text.split('\n').length+1),'aria-label':'Result text to copy'});ta.value=text;btn.replaceWith(ta);ta.focus();ta.select()};try{navigator.clipboard.writeText(text).then(ok,fail)}catch(e){fail()}}
+function kbd(on,enter='Enter'){const keys={};const k=el('div',{class:'kbd'},['qwertyuiop','asdfghjkl','+zxcvbnm-'].map(r=>el('div',{class:'krow'},[...r].map(c=>{const name=c==='+'?'Enter':c==='-'?'Backspace':c;const b=el('button',{class:'key'+(name.length>1?' wide':''),'aria-label':c==='+'?enter:c==='-'?'Delete':c,onpointerdown:e=>e.preventDefault(),onclick:()=>on(name)},c==='+'?enter:c==='-'?'⌫':c);keys[c]=b;return b}))));k.keys=keys;return k}
+const fmt=t=>`${t/60|0}:${String(t%60).padStart(2,'0')}`;
+
+/* ---------- 1. Fiver ---------- */
+const fscore=(g,a)=>{const r=Array(5).fill('a'),c={};for(let i=0;i<5;i++)if(g[i]===a[i])r[i]='c';else c[a[i]]=(c[a[i]]||0)+1;for(let i=0;i<5;i++)if(r[i]!=='c'&&c[g[i]]>0){r[i]='p';c[g[i]]--}return r};
+const fiver={id:'fiver',name:'Fiver',blurb:'Five letters, six guesses, zero mercy.',
+  isOver:()=>!!G('fiver').done,
+  status(){const s=G('fiver');if(s.done)return s.done==='won'?{s:'done',t:`Solved in ${s.g.length}`}:{s:'lost',t:'Missed'};return s.g&&s.g.length?{s:'going',t:`${s.g.length} of 6 used`}:{s:'new',t:''}},
+  rules:()=>el('div',{class:'prose'},
+    el('p',{},'Guess the five-letter word in six tries. Each guess has to be a real word, which rules out most of what you were about to type.'),
+    el('p',{},el('span',{class:'sw c'}),'Right letter, right spot.'),
+    el('p',{},el('span',{class:'sw p'}),'Right letter, wrong spot.'),
+    el('p',{},el('span',{class:'sw a'}),'Not in the word. Stop trying it.'),
+    el('p',{},'Letters can repeat, because English is like that.'),
+    el('p',{},el('b',{},'Hint'),' names a letter the word contains. You get two a day, and the scorecard will tell on you.'),
+    el('p',{},el('b',{},'Hard mode'),' (in Settings) makes you actually use what you have learned.')),
+  answers:d=>el('div',{class:'prose'},el('p',{class:'bigword'},pick(D.five,d,'fiver').toUpperCase())),
+  dist:{order:['1','2','3','4','5','6'],label:'Guesses'},
+  mount(stage,api){
+    const ans=pick(D.five,TODAY,'fiver'),st=G('fiver');st.g=st.g||[];st.h=st.h||[];
+    let w='',busy=false;const tiles=[];
+    const grid=el('div',{class:'fgrid'},Array.from({length:6},(_,r)=>{const row=el('div',{class:'frow'});tiles[r]=Array.from({length:5},()=>{const t=el('div',{class:'tile'});row.append(t);return t});return row}));
+    const hintLine=el('p',{class:'hintline'}),kb=kbd(key);
+    stage.append(el('div',{class:'boardwrap'},el('div',{class:'fwrap'},grid)),hintLine,kb);
+    const rank={a:1,p:2,c:3};
+    function paint(){
+      for(let r=0;r<6;r++){const g=st.g[r]||(r===st.g.length&&!st.done?w:''),sc=st.g[r]?fscore(st.g[r],ans):null;for(let i=0;i<5;i++){const t=tiles[r][i];t.textContent=(g[i]||'').toUpperCase();t.className='tile'+(sc?' '+sc[i]:g[i]?' on':'')}}
+      const best={};for(const g of st.g){const sc=fscore(g,ans);for(let i=0;i<5;i++)if((rank[sc[i]]||0)>(rank[best[g[i]]]||0))best[g[i]]=sc[i]}
+      for(const c in kb.keys)if(c>='a'&&c<='z')kb.keys[c].className='key'+(best[c]?' '+best[c]:'');
+      hintLine.textContent=st.h.length?'Hint: '+st.h.join(' · '):S.settings.hard&&!st.done?'Hard mode is on. Good luck.':''}
+    function key(k){if(st.done||busy)return;if(k==='Enter')return submit();if(k==='Backspace'){w=w.slice(0,-1);return paint()}if(/^[a-z]$/.test(k)&&w.length<5){w+=k;paint();tiles[st.g.length][w.length-1].classList.add('pop')}}
+    function bad(msg){toast(msg);const row=grid.children[st.g.length];row.classList.remove('shake');row.offsetWidth;row.classList.add('shake')}
+    function submit(){
+      if(w.length<5)return bad("Five letters. It's in the name.");
+      if(!VALID.has(w))return bad('Not in our dictionary. Ours is the one that counts.');
+      if(S.settings.hard)for(const g of st.g){const sc=fscore(g,ans);for(let i=0;i<5;i++){if(sc[i]==='c'&&w[i]!==g[i])return bad(`Hard mode: letter ${i+1} must be ${g[i].toUpperCase()}.`);if(sc[i]==='p'&&!w.includes(g[i]))return bad(`Hard mode: you have to use the ${g[i].toUpperCase()}.`)}}
+      const r=st.g.length,guess=w,sc=fscore(guess,ans);st.g.push(guess);w='';busy=true;save();
+      tiles[r].forEach((t,i)=>{t.textContent=guess[i].toUpperCase();t.className='tile on';setTimeout(()=>{t.classList.add('flip');setTimeout(()=>{t.className='tile '+sc[i]+' flipin'},reduce?0:160)},reduce?0:i*170)});
+      setTimeout(()=>{busy=false;paint();if(guess===ans){st.done='won';record('fiver',true,String(st.g.length));save();grid.children[r].classList.add('wave');api.finish(result())}else if(st.g.length===6){st.done='lost';record('fiver',false);save();api.finish(result())}},reduce?40:5*170+280)}
+    function result(){const won=st.done==='won',n=st.g.length,sq=S.settings.cb?{c:'🟧',p:'🟦',a:'⬜'}:{c:'🟦',p:'🟨',a:'⬜'},hn=st.h.length;
+      return{won,head:won?['Suspicious.','Showoff.','Clean.','Solid.','Fine. Good, even.','By a hair.'][n-1]:'Not today.',
+        sub:won?`${ans.toUpperCase()} in ${n} of 6${hn?', with '+plural(hn,'hint'):''}.`:`The word was ${ans.toUpperCase()}. Tomorrow's will be kinder. Probably.`,
+        share:`Heavy Mental · Fiver No. ${num(TODAY)} · ${won?n:'X'}/6${S.settings.hard?'*':''}${hn?' (+'+plural(hn,'hint')+')':''}\n`+st.g.map(g=>fscore(g,ans).map(x=>sq[x]).join('')).join('\n')}}
+    function hint(){if(st.h.length>=2)return toast('Two hints is the limit. Dignity matters.');
+      const known=new Set(st.g.flatMap(g=>[...g].filter(c=>ans.includes(c)))),pool=[...new Set(ans)].filter(c=>!known.has(c)&&!st.h.includes('contains '+c.toUpperCase()));let h;
+      if(pool.length)h='contains '+pool[Math.floor(rng('fh'+TODAY+st.h.length)()*pool.length)].toUpperCase();
+      else{const i=[0,1,2,3,4].find(i=>!st.g.some(g=>g[i]===ans[i])&&!st.h.includes(`letter ${i+1} is ${ans[i].toUpperCase()}`));if(i==null)return toast("You have every letter placed. I can't want it more than you do.");h=`letter ${i+1} is ${ans[i].toUpperCase()}`}
+      st.h.push(h);save();paint();toast('Hint: '+h+'.')}
+    paint();
+    return{key,hint,result,giveUp(){st.done='lost';record('fiver',false);save();paint()}}}};
+
+/* ---------- 2. Hive Mind ---------- */
+const RANKS=[[0,'Blank Slate'],[2,'Warming Up'],[5,'Lukewarm'],[8,'Getting Ideas'],[15,'Articulate'],[25,'Well-Read'],[40,'Sharp'],[50,'Formidable'],[70,'Heavy Mental'],[100,'Walking Dictionary']];
+const beeCache={};
+function bee(L){if(beeCache[L])return beeCache[L];const set=new Set(L),c=L[0],ans=[],deep=new Set();
+  for(const w of VALID){if(w.length<4||!w.includes(c))continue;let ok=true;for(let i=0;i<w.length;i++)if(!set.has(w[i])){ok=false;break}if(ok)COMMON.has(w)?ans.push(w):deep.add(w)}
+  ans.sort();const pang=w=>new Set(w).size===7,pts=w=>(w.length===4?1:w.length)+(pang(w)?7:0),total=ans.reduce((s,w)=>s+pts(w),0);
+  return beeCache[L]={L,c,ans,deep,pang,pts,total,need:RANKS.map(([p])=>Math.round(total*p/100))}}
+const hive={id:'hive-mind',name:'Hive Mind',blurb:'Seven letters. How many words can you wring out?',
+  isOver:()=>{const s=G('hive');return !!(s.over||s.all)},
+  status(){const s=G('hive');if(s.won)return{s:'done',t:RANKS[s.rk||8][1]};if(s.over)return{s:'lost',t:'Closed'};return s.f&&s.f.length?{s:'going',t:plural(s.f.length,'word')}:{s:'new',t:''}},
+  rules:()=>el('div',{class:'prose'},
+    el('p',{},'Make words of four or more letters from the seven in the hive. Every word must use the center letter. Letters can be reused as often as you like.'),
+    el('p',{},'Four-letter words score 1. Longer words score their length. A ',el('b',{},'pangram'),' uses all seven letters and earns 7 extra, plus a feeling.'),
+    el('p',{},'Proper nouns and hyphens are out. Obscure-but-real words are accepted as ',el('b',{},'deep cuts'),': acknowledged, unpaid.'),
+    el('p',{},'Reach the rank of ',el('b',{},'Heavy Mental'),' (70% of the points) to win the day. ',el('b',{},'Walking Dictionary'),' means you found everything, and should be studied.'),
+    el('p',{},el('b',{},'Hint'),' shows what is left by first letter and length. The thinking remains your job.')),
+  answers(d){const box=el('div',{class:'prose'},el('p',{class:'fine'},'Fetching the list…'));
+    loadDict().then(()=>{const P=bee(pick(D.bee,d,'hive')),mine=d===TODAY?(G('hive').f||[]):null;
+      box.replaceChildren(el('p',{},`Letters: ${P.L.toUpperCase().split('').join(' ')} (center ${P.c.toUpperCase()}). ${P.ans.length} words, ${P.total} points.`+(mine?` You found ${mine.length}.`:'')),
+        el('div',{class:'words'},P.ans.map(w=>el('div',{class:(P.pang(w)?'pg':'')+(mine&&!mine.includes(w)?' no':'')},w))),
+        el('p',{class:'fine'},'Pangrams in bold.'+(mine?' Grey ones got away.':'')))},()=>box.replaceChildren(el('p',{},"The dictionary didn't load. Try again in a moment.")));
+    return box},
+  dist:{order:RANKS.slice(8).map(r=>r[1]),label:'Best rank'},
+  mount(stage,api){
+    const P=bee(pick(D.bee,TODAY,'hive')),st=G('hive');st.f=st.f||[];st.x=st.x||[];st.o=st.o||[...P.L.slice(1)];
+    let w='';
+    const over=()=>!!(st.over||st.all);
+    const score=()=>st.f.reduce((s,x)=>s+P.pts(x),0),rankOf=s=>{let r=0;P.need.forEach((n,i)=>{if(s>=n)r=i});return r};
+    const rankName=el('b'),pts=el('span',{class:'pts'}),track=el('span',{class:'track'},RANKS.slice(0,9).map(()=>el('i',{class:'tick'})));
+    const rankBtn=el('button',{class:'rank','aria-label':'Show ranks',onclick:ranks},rankName,track,pts);
+    const word=el('div',{class:'hword','aria-live':'polite'});
+    const hexes=Array.from({length:7},(_,i)=>el('button',{class:'hex h'+i,onpointerdown:e=>e.preventDefault(),onclick:()=>key(i?st.o[i-1]:P.c)}));
+    const comb=el('div',{class:'comb'},hexes);
+    const sum=el('summary'),words=el('div',{class:'words'}),deepLine=el('p',{class:'deep'});
+    stage.append(el('div',{class:'hive'},rankBtn,word,comb,
+      el('div',{class:'ctl'},el('button',{class:'pill',onclick:()=>key('Backspace')},'Delete'),el('button',{class:'pill','aria-label':'Shuffle letters',onclick:shuffle},'Shuffle'),el('button',{class:'pill pri',onclick:()=>key('Enter')},'Enter')),
+      el('details',{class:'found'},sum,words,deepLine)));
+    function paint(){const s=score(),r=rankOf(s);st.rk=r;rankName.textContent=RANKS[r][1];pts.textContent=s;
+      [...track.children].forEach((d,i)=>d.className='tick'+(i<=r?' on':'')+(i===Math.min(r,8)?' now':''));
+      word.className='hword'+(over()?'':' live');
+      word.replaceChildren(...(w?[...w].map(ch=>el('span',{class:ch===P.c?'c':''},ch)):[el('span',{class:'ph'},over()?'The hive is closed for the day.':'Type or tap')]));
+      hexes.forEach((h,i)=>h.textContent=i?st.o[i-1]:P.c);
+      sum.textContent=st.f.length?`${plural(st.f.length,'word')} found`:'No words yet. The hive waits.';
+      words.replaceChildren(...[...st.f].sort().map(x=>el('div',{class:P.pang(x)?'pg':''},x)));
+      deepLine.textContent=st.x.length?'Deep cuts, no points: '+st.x.join(', '):''}
+    function shuffle(){comb.classList.add('shuf');setTimeout(()=>{for(let j=5;j>0;j--){const k=Math.floor(Math.random()*(j+1));[st.o[j],st.o[k]]=[st.o[k],st.o[j]]}save();paint();comb.classList.remove('shuf')},reduce?0:160)}
+    function key(k){if(over())return;if(k==='Enter')return submit();if(k==='Backspace'){w=w.slice(0,-1);return paint()}if(k.length===1&&P.L.includes(k)&&w.length<19){w+=k;paint()}}
+    function submit(){const x=w;w='';
+      if(!x){paint();return}
+      if(x.length<4)toast('Too short. Four letters minimum.');
+      else if(!x.includes(P.c))toast('Missing the center letter.');
+      else if(st.f.includes(x))toast('Already found.');
+      else if(P.ans.includes(x)){const before=rankOf(score());st.f.push(x);const p=P.pts(x),after=rankOf(score());
+        toast(P.pang(x)?`Pangram! +${p}`:after>before?`+${p}. New rank: ${RANKS[after][1]}.`:`${p>=7?'Lovely.':p>=5?'Nice.':'Good.'} +${p}`);
+        if(after>=8&&!st.won){st.won=true;record('hive-mind',true,RANKS[after][1]);comb.classList.add('won');save();paint();api.finish(result());return}
+        if(score()===P.total&&!st.all){st.all=true;save();paint();api.finish(result());return}}
+      else if(P.deep.has(x)){if(!st.x.includes(x))st.x.push(x);toast('A real word, technically. No points for showing off.')}
+      else toast('Not in the word list.');
+      save();paint()}
+    function ranks(){const s=score(),r=rankOf(s);sheet('Ranks',el('div',{class:'prose'},el('p',{},`You have ${s} of ${P.total} points.`),el('div',{class:'ranks'},RANKS.map(([p,n],i)=>[el('span',{class:i===r?'me':''},n),el('span',{class:i===r?'me':''},P.need[i])])),el('p',{class:'fine'},'Points needed for each rank today.')))}
+    function hint(){const left=P.ans.filter(x=>!st.f.includes(x));if(!left.length)return toast('Nothing left to hint at.');
+      const lens=[...new Set(left.map(x=>x.length))].sort((a,b)=>a-b),firsts=[...new Set(left.map(x=>x[0]))].sort(),two={};left.forEach(x=>two[x.slice(0,2)]=(two[x.slice(0,2)]||0)+1);
+      sheet("What's left",el('div',{class:'prose'},
+        el('p',{},`${plural(left.length,'word')} and ${left.reduce((a,x)=>a+P.pts(x),0)} points still out there. Pangrams remaining: ${left.filter(P.pang).length}.`),
+        el('div',{class:'scroll'},el('table',{class:'hgrid'},el('tr',{},el('th'),lens.map(l=>el('th',{},String(l))),el('th',{},'All')),firsts.map(f=>el('tr',{},el('th',{},f.toUpperCase()),lens.map(l=>el('td',{},String(left.filter(x=>x[0]===f&&x.length===l).length||'·'))),el('td',{class:'sum'},String(left.filter(x=>x[0]===f).length)))))),
+        el('p',{class:'two'},Object.keys(two).sort().map(k=>el('span',{},`${k.toUpperCase()}-${two[k]}`))),
+        el('p',{class:'fine'},'Rows are first letters, columns are word lengths, and the last line counts two-letter openings.')))}
+    function result(){const s=score(),r=rankOf(s);return{won:!!st.won,head:st.all?'Walking Dictionary.':st.won?'Heavy Mental.':'Hive closed.',
+      sub:`${st.f.length} of ${plural(P.ans.length,'word')}, ${s} of ${P.total} points. Rank: ${RANKS[r][1]}.`+(st.won&&!over()?' Keep going if you like; the hive stays open.':''),
+      share:`Heavy Mental · Hive Mind No. ${num(TODAY)}\n${RANKS[r][1]} · ${s} pts · ${plural(st.f.length,'word')}`}}
+    paint();
+    return{key,hint,result,hasResult:()=>!!st.won,giveUp(){st.over=true;record('hive-mind',false);save();w='';paint()}}}};
+
+/* ---------- 3. Loose Ends ---------- */
+const loose={id:'loose-ends',name:'Loose Ends',blurb:'A board of letters with a theme and a secret.',
+  isOver:()=>{const s=G('loose');return !!(s.done||s.over)},
+  status(){const s=G('loose');if(s.done)return{s:'done',t:s.hu?`Solved, ${plural(s.hu,'hint')}`:'Solved clean'};if(s.over)return{s:'lost',t:'Revealed'};return(s.f&&s.f.length)||(s.n&&s.n.length)?{s:'going',t:plural((s.f||[]).length,'word')}:{s:'new',t:''}},
+  rules:()=>el('div',{class:'prose'},
+    el('p',{},'Every letter on the board belongs to exactly one theme word. Find them all and nothing is left over.'),
+    el('p',{},'Tap letters in order, moving to any neighbor, diagonals included. Tap the last letter again to submit. Or drag through the word in one go.'),
+    el('p',{},'One answer, the ',el('b',{},'through-line'),', names the theme and stretches from one edge of the board to the opposite edge. It turns ochre.'),
+    el('p',{},'Stuck? Any other real word of four or more letters earns a credit. Three credits buy a ',el('b',{},'Hint'),', which rings the letters of a theme word. Spend three more and it shows you where the word starts.')),
+  answers(d){const B=looseBoard(d);return el('div',{class:'prose'},el('p',{},'Theme: ',el('b',{},B.c)),el('p',{},'Through-line: ',el('b',{},B.s)),el('p',{},B.w.slice(1).map(x=>x[0]).join(', ')))},
+  dist:{order:['0','1','2','3+'],label:'Hints used'},
+  mount(stage,api){
+    const B=looseBoard(TODAY),st=G('loose');st.f=st.f||[];st.n=st.n||[];st.c=st.c||0;st.hu=st.hu||0;st.log=st.log||[];if(st.ah===undefined)st.ah=null;
+    const total=B.w.length;let sel=[],drag=null;
+    const over=()=>!!(st.done||st.over);
+    const xy=i=>[(i%6)+.5,(i/6|0)+.5];
+    const line=(p,cls)=>svg('polyline',{class:'pw '+cls,points:(p.length===1?[p[0],p[0]]:p).map(i=>xy(i).join(',')).join(' ')});
+    const layer=svg('svg',{viewBox:'0 0 6 8','aria-hidden':'true'});
+    const board=el('div',{class:'lboard',role:'group','aria-label':'Letter board'},layer,[...B.g].map((ch,i)=>el('div',{class:'lc',style:`--d:${(i/6|0)+i%6}`},ch)));
+    const lcs=[...board.querySelectorAll('.lc')];
+    const str=el('div',{class:'lstr','aria-live':'polite'}),count=el('div',{class:'count'}),credit=el('span');
+    stage.append(el('div',{class:'theme'},el('div',{},el('small',{},"Today's theme"),el('b',{},B.c)),count),str,el('div',{class:'boardwrap'},board),
+      el('div',{class:'lfoot'},credit,el('button',{class:'link',onclick:()=>{sel=[];paint()}},'Clear selection')));
+    const owned=i=>st.f.some(k=>B.w[k][1].includes(i));
+    const adj=(a,b)=>Math.max(Math.abs((a/6|0)-(b/6|0)),Math.abs(a%6-b%6))===1;
+    function paint(){const own=Array(48).fill('');st.f.forEach(k=>B.w[k][1].forEach(i=>own[i]=B.w[k][0]===B.s?'s':'t'));
+      layer.replaceChildren();
+      B.w.forEach(([x,p],k)=>{if(st.f.includes(k))layer.append(line(p,x===B.s?'s':'t'));else if(st.over)layer.append(line(p,'rev'))});
+      if(st.ah!=null&&!st.f.includes(st.ah)&&!st.over)B.w[st.ah][1].forEach((i,j)=>{const[x,y]=xy(i);layer.append(svg('circle',{class:'ring'+(st.ahs&&j===0?' first':''),cx:x,cy:y,r:.37}))});
+      if(sel.length)layer.append(line(sel,'sel'));
+      lcs.forEach((c,i)=>c.className='lc'+(own[i]?' '+own[i]:''));
+      str.textContent=sel.length?sel.map(i=>B.g[i]).join(''):st.done?'All tied up.':st.over?'Revealed.':'';
+      count.textContent=`${st.f.length} of ${total} found`;
+      credit.replaceChildren('Hint credit',el('span',{class:'pips'},[0,1,2].map(i=>el('i',{class:i<Math.min(st.c,3)?'on':''}))),st.c>3?` +${st.c-3}`:'')}
+    function at(e,strict){const r=board.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*6,y=(e.clientY-r.top)/r.height*8;if(x<0||y<0||x>=6||y>=8)return -1;const c=x|0,rr=y|0;if(strict&&Math.hypot(x-c-.5,y-rr-.5)>.4)return -1;return rr*6+c}
+    board.addEventListener('pointerdown',e=>{if(over())return;const i=at(e);if(i<0)return;e.preventDefault();try{board.setPointerCapture(e.pointerId)}catch(_){}
+      drag={moved:false,submit:false};const last=sel[sel.length-1],k=sel.indexOf(i);
+      if(sel.length&&i===last)drag.submit=true;else if(k>=0)sel=sel.slice(0,k+1);else if(owned(i))sel=[];else if(sel.length&&adj(last,i))sel.push(i);else sel=[i];paint()});
+    board.addEventListener('pointermove',e=>{if(!drag||!sel.length)return;const i=at(e,true);if(i<0)return;const last=sel[sel.length-1];if(i===last)return;
+      if(i===sel[sel.length-2])sel.pop();else if(!sel.includes(i)&&!owned(i)&&adj(last,i))sel.push(i);else return;drag.moved=true;drag.submit=false;paint()});
+    const up=()=>{if(!drag)return;const d=drag;drag=null;if((d.moved&&sel.length>1)||d.submit)submit()};
+    board.addEventListener('pointerup',up);board.addEventListener('pointercancel',()=>{drag=null});
+    function submit(){const cells=sel.join(),x=sel.map(i=>B.g[i]).join('');sel=[];
+      const k=B.w.findIndex(([wd,p],j)=>!st.f.includes(j)&&wd===x&&p.join()===cells);
+      if(k>=0){const span=x===B.s;st.f.push(k);st.log.push(span?'s':st.ah===k?'h':'w');if(st.ah===k){st.ah=null;st.ahs=0}
+        if(st.f.length===total){st.done=true;record('loose-ends',true,st.hu>=3?'3+':String(st.hu));save();paint();board.classList.add('won');api.finish(result());return}
+        toast(span?'The through-line. Now it all makes sense.':['Yes.','That one.','Tidy.','Got it.'][st.f.length%4])}
+      else if(B.w.some(([wd],j)=>!st.f.includes(j)&&wd===x))toast('Right word, wrong letters. Try another route.');
+      else if(x.length<4)toast('Too short. Four letters or more.');
+      else if(st.n.includes(x))toast('Already cashed that one in.');
+      else if(VALID.has(x.toLowerCase())){st.n.push(x);st.c++;toast(st.c>=3?'Not a theme word, but that earns a hint.':`Not a theme word, but it counts. ${3-st.c} more for a hint.`)}
+      else toast('Not a word we recognize.');
+      save();paint()}
+    function hint(){
+      if(st.c<3)return toast(`Find ${plural(3-st.c,'more non-theme word')} to earn a hint.`);
+      if(st.ah!=null&&!st.f.includes(st.ah)){if(st.ahs)return toast('The hint is already showing. Start at the solid ring.');st.ahs=1;st.c-=3;save();paint();return toast('The solid ring is where it starts.')}
+      const left=B.w.map((x,k)=>k).filter(k=>!st.f.includes(k)),pool=left.filter(k=>B.w[k][0]!==B.s);
+      const from=pool.length?pool:left;st.ah=from[Math.floor(rng('lh'+TODAY+st.hu)()*from.length)];st.ahs=0;st.c-=3;st.hu++;save();paint();toast('Those ringed letters make a theme word.')}
+    function result(){return st.done?{won:true,head:st.hu?'Tied up.':'No loose ends.',sub:`“${B.c}” was ${B.s}. ${st.hu?plural(st.hu,'hint')+' used.':'No hints needed.'}`,
+      share:`Heavy Mental · Loose Ends No. ${num(TODAY)}\n“${B.c}”\n`+st.log.map(x=>({s:'🟡',h:'💡',w:'🔵'})[x]).join('')}:{won:false,head:'Unraveled.',sub:`“${B.c}” was ${B.s}. The dashed lines show what was hiding.`}}
+    paint();
+    return{hint,result,giveUp(){st.over=true;sel=[];record('loose-ends',false);save();paint()}}}};
+
+/* ---------- 4. Square Deal ---------- */
+const square={id:'square-deal',name:'Square Deal',blurb:'Twelve letters on a box. Use every one.',
+  isOver:()=>{const s=G('square');return !!(s.done||s.over)},
+  status(){const s=G('square');if(s.done)return{s:'done',t:`In ${plural(s.w.length,'word')}`};if(s.over)return{s:'lost',t:'Revealed'};return s.w&&(s.w.length||s.cur)?{s:'going',t:plural(s.w.length,'word')}:{s:'new',t:''}},
+  rules:()=>el('div',{class:'prose'},
+    el('p',{},'Spell words by hopping between the letters on the square. Consecutive letters must come from ',el('b',{},'different sides'),'.'),
+    el('p',{},'Each new word starts with the last letter of the one before it. Words need three letters or more.'),
+    el('p',{},'Use all twelve letters to finish. Fewer words is better: five is par, and there is always a way to do it in two.'),
+    el('p',{},el('b',{},'Delete'),' backs up as far as you like, even into earlier words. ',el('b',{},'Hint'),' leaks our own solution a little at a time.')),
+  answers(d){const P=pick(D.lb,d,'square');return el('div',{class:'prose'},el('p',{},'Sides: '+P.s.map(x=>x.toUpperCase()).join(' · ')),el('p',{},'Our two-word solution:'),el('p',{class:'bigword',style:'font-size:34px'},P.a.join(' – ').toUpperCase()),el('p',{class:'fine'},'Yours may well have been better.'))},
+  dist:{order:['1','2','3','4','5','6+'],label:'Words used'},
+  mount(stage,api){
+    const P=pick(D.lb,TODAY,'square'),st=G('square');st.w=st.w||[];st.cur=st.cur||'';st.h=st.h||0;
+    const pos={},side={},letters=P.s.join('');
+    P.s.forEach((s,si)=>[...s].forEach((c,i)=>{const t=[83.3,150,216.7][i],p=[[t,50],[250,t],[t,250],[50,t]][si],o=[[0,-27],[27,0],[0,27],[-27,0]][si];pos[c]={x:p[0],y:p[1],lx:p[0]+o[0],ly:p[1]+o[1]};side[c]=si}));
+    const gl=svg('g'),dots={},labels={};
+    const sq=svg('svg',{class:'sq',viewBox:'0 0 300 300',role:'group','aria-label':'Letter square'},svg('rect',{class:'box',x:50,y:50,width:200,height:200}),gl,
+      [...letters].map(c=>{const p=pos[c];dots[c]=svg('circle',{class:'dot',cx:p.x,cy:p.y,r:7});labels[c]=svg('text',{class:'lt',x:p.lx,y:p.ly},document.createTextNode(c.toUpperCase()));return svg('g',{},dots[c],labels[c],svg('circle',{class:'hit',cx:(p.x+p.lx)/2,cy:(p.y+p.ly)/2,r:27,onclick:()=>key(c)}))}));
+    const word=el('div',{class:'sword','aria-live':'polite'}),trail=el('div',{class:'strail'}),info=el('p',{class:'hintline'}),hintLine=el('p',{class:'hintline'});
+    stage.append(el('div',{class:'sdeal'},word,trail,el('div',{class:'boardwrap'},sq),info,hintLine,
+      el('div',{class:'ctl'},el('button',{class:'pill',onclick:restart},'Restart'),el('button',{class:'pill',onclick:()=>key('Backspace')},'Delete'),el('button',{class:'pill pri',onclick:()=>key('Enter')},'Enter'))));
+    const over=()=>!!(st.done||st.over);
+    const usedSet=()=>new Set([...st.w.join(''),...st.cur]);
+    function paint(){const used=usedSet(),last=st.cur.slice(-1);gl.replaceChildren();
+      const pl=(x,cls)=>{if(x.length>1)gl.append(svg('polyline',{class:'ln '+cls,pathLength:'1',points:[...x].map(c=>pos[c].x+','+pos[c].y).join(' ')}))};
+      st.w.forEach(x=>pl(x,'past'));pl(st.cur,'cur');
+      for(const c of letters){dots[c].setAttribute('class','dot'+(c===last?' last':used.has(c)?' used':''));labels[c].setAttribute('class','lt'+(used.has(c)?' used':''))}
+      word.textContent=st.cur.toUpperCase()||' ';trail.textContent=st.w.map(x=>x.toUpperCase()).join(' – ');
+      info.textContent=st.done?`Solved in ${plural(st.w.length,'word')}.`:st.over?`Ours: ${P.a.join(' – ').toUpperCase()}`:`${plural(12-used.size,'letter')} to go. Par is five words.`;
+      const a=P.a[0];hintLine.textContent=over()||!st.h?'':st.h===1?`Hint: our first word starts with ${a[0].toUpperCase()} and runs ${a.length} letters.`:`Hint: our first word is ${a.toUpperCase()}.`}
+    function key(k){if(over())return;
+      if(k==='Enter')return enter();
+      if(k==='Backspace'){if(st.cur.length>1||!st.w.length)st.cur=st.cur.slice(0,-1);else st.cur=st.w.pop();save();return paint()}
+      if(k.length!==1||!letters.includes(k))return;
+      const last=st.cur.slice(-1);if(last&&side[last]===side[k])return toast(last===k?'No doubling up.':'Same side. Hop to another one.');
+      st.cur+=k;save();paint()}
+    function enter(){const x=st.cur;
+      if(x.length<3)return toast('Three letters minimum.');
+      if(!VALID.has(x))return toast('Not a word. Or not one we know.');
+      if(st.w.includes(x))return toast('You already played that.');
+      st.w.push(x);st.cur=x.slice(-1);
+      if(usedSet().size===12){st.cur='';st.done=true;const n=st.w.length;record('square-deal',true,n>=6?'6+':String(n));save();paint();sq.classList.add('won');return api.finish(result())}
+      save();paint()}
+    function restart(){if(st.over)return;st.w=[];st.cur='';st.done=false;sq.classList.remove('won');save();paint();api.refresh()}
+    function hint(){if(st.h>=2)return toast('That is all you get. The second word starts where the first one ends.');st.h++;save();paint()}
+    function result(){const n=st.w.length;return st.done?{won:true,head:n<=2?'Outrageous.':n===3?'Elegant.':n<=5?'Par for the course.':'The scenic route.',
+      sub:`${st.w.map(x=>x.toUpperCase()).join(' – ')}. ${plural(n,'word')}${st.h?', '+plural(st.h,'hint'):''}. Ours was ${P.a.join(' – ').toUpperCase()}.`,
+      share:`Heavy Mental · Square Deal No. ${num(TODAY)} · ${plural(n,'word')}`}:{won:false,head:'Boxed in.',sub:`Our solution: ${P.a.join(' – ').toUpperCase()}.`}}
+    paint();
+    return{key,hint,result,giveUp(){st.over=true;st.cur='';record('square-deal',false);save();paint()}}}};
+
+/* ---------- 5. Middleweight ---------- */
+function xw(p){const N=9,sol=p.g.join(''),nums={},ents=[],of=Array.from({length:81},()=>({}));let n=0;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const i=r*N+c;if(sol[i]==='#')continue;
+    const sa=(c===0||sol[i-1]==='#')&&c<N-1&&sol[i+1]!=='#',sd=(r===0||sol[i-N]==='#')&&r<N-1&&sol[i+N]!=='#';
+    if(sa||sd)nums[i]=++n;
+    if(sa){const cells=[];for(let x=c;x<N&&sol[r*N+x]!=='#';x++)cells.push(r*N+x);ents.push({n,dir:'a',cells})}
+    if(sd){const cells=[];for(let y=r;y<N&&sol[y*N+c]!=='#';y++)cells.push(y*N+c);ents.push({n,dir:'d',cells})}}
+  ents.sort((a,b)=>a.dir===b.dir?a.n-b.n:a.dir<b.dir?-1:1);
+  ents.forEach((e,k)=>{e.word=e.cells.map(i=>sol[i]).join('');e.clue=p.c[e.word];e.cells.forEach(i=>of[i][e.dir]=k)});
+  return{t:p.t,sol,nums,ents,of}}
+const mid={id:'middleweight',name:'Middleweight',blurb:'A 9×9 crossword. Bigger than a mini, kinder than a Sunday.',hintLabel:'Assist',
+  isOver:()=>!!G('mid').done,
+  status(){const s=G('mid');if(s.done==='won')return{s:'done',t:fmt(s.t)};if(s.done)return{s:'lost',t:'Revealed'};const n=s.f?s.f.filter(Boolean).length:0;return n?{s:'going',t:fmt(s.t||0)}:{s:'new',t:''}},
+  rules:()=>el('div',{class:'prose'},
+    el('p',{},'A 9×9 crossword with a title that winks at a couple of the answers.'),
+    el('p',{},'Tap a square to select it. Tap it again to switch between across and down. The arrows on the clue bar step through the clues, and tapping the clue flips direction.'),
+    el('p',{},el('b',{},'Assist'),' can check or reveal a square, a word, or the whole thing, and turn on autocheck. The scorecard will note that you asked.'),
+    el('p',{},'Tap the timer to pause. It does not pause for self-doubt.')),
+  answers(d){const p=midPick(d);return el('div',{class:'prose'},el('p',{},'“'+p.t+'”'),el('div',{class:'xgrid mini'},[...p.g.join('')].map(ch=>el('div',{class:'xc'+(ch==='#'?' blk':'')},ch==='#'?'':ch))))},
+  dist:{order:['Clean','With help'],label:'Solves'},
+  extraStats(){const s=stat('middleweight');return s.tn?`Best time ${fmt(s.best)}. Average ${fmt(Math.round(s.tsum/s.tn))}.`:''},
+  mount(stage,api){
+    const P=xw(midPick(TODAY)),st=G('mid');st.f=st.f||Array(81).fill('');st.m=st.m||Array(81).fill(0);st.t=st.t||0;
+    let pos=P.ents[0].cells.find(i=>!st.f[i])??P.ents[0].cells[0],dir='a',paused=false,warned=false;
+    const all=[...Array(81).keys()].filter(i=>P.sol[i]!=='#'),cells=[];
+    const grid=el('div',{class:'xgrid'+(st.done==='won'?'':'')});
+    for(let i=0;i<81;i++){const blk=P.sol[i]==='#',c=el(blk?'div':'button',{class:'xc'+(blk?' blk':''),style:`--d:${(i/9|0)+i%9}`,onpointerdown:e=>e.preventDefault()});
+      if(!blk){c.append(el('i',{},P.nums[i]?String(P.nums[i]):''),el('span'));c.addEventListener('click',()=>{if(paused)return togglePause();if(st.done)return;if(i===pos)dir=dir==='a'?'d':'a';else pos=i;paint()})}
+      cells.push(c);grid.append(c)}
+    const timeBtn=el('button',{class:'xtime',onclick:togglePause,'aria-label':'Pause or resume the timer'});
+    const clueTxt=el('button',{class:'txt',onclick:()=>{dir=dir==='a'?'d':'a';paint()}});
+    stage.append(el('div',{class:'xhead'},el('b',{},'“'+P.t+'”'),el('button',{class:'link',onclick:clueList},'All clues'),timeBtn),el('div',{class:'boardwrap'},grid),
+      el('div',{class:'xclue'},el('button',{class:'nav',onclick:()=>step(-1),'aria-label':'Previous clue'},'‹'),clueTxt,el('button',{class:'nav',onclick:()=>step(1),'aria-label':'Next clue'},'›')),kbd(key,'Next'));
+    const ent=()=>P.ents[P.of[pos][dir]],locked=i=>st.m[i]>=2;
+    function paint(){const e=ent(),inw=new Set(e.cells);
+      cells.forEach((c,i)=>{if(P.sol[i]==='#')return;c.lastChild.textContent=st.f[i];c.className='xc'+(st.done?'':i===pos?' sel':inw.has(i)?' word':'')+(st.m[i]===1?' wrong':st.m[i]===2?' rev':st.m[i]===3?' ok':'')});
+      clueTxt.replaceChildren(el('b',{},e.n+(dir==='a'?'A':'D')),paused?'Paused. The clues are hiding too.':e.clue);
+      timeBtn.textContent=(paused?'Resume ':'')+fmt(st.t);grid.classList.toggle('paused',paused)}
+    function step(d,emptyOnly){let k=P.of[pos][dir];const L=P.ents.length;for(let n=0;n<L;n++){k=(k+d+L)%L;const e=P.ents[k],empty=e.cells.find(i=>!st.f[i]);if(emptyOnly&&empty==null)continue;dir=e.dir;pos=empty!=null?empty:e.cells[0];break}paint()}
+    function key(k){if(st.done)return;if(paused)return togglePause();
+      if(k==='Enter')return step(1);
+      if(k===' '){dir=dir==='a'?'d':'a';return paint()}
+      if(k==='Backspace'){if(st.f[pos]&&!locked(pos)){st.f[pos]='';st.m[pos]=0}else{const e=ent(),j=e.cells.indexOf(pos);if(j>0){pos=e.cells[j-1];if(!locked(pos)){st.f[pos]='';st.m[pos]=0}}}save();return paint()}
+      if(k.startsWith('Arrow')){const ax=k==='ArrowLeft'||k==='ArrowRight'?'a':'d',dl={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];if(ax!==dir){dir=ax;return paint()}
+        let j=pos;for(;;){const r=j/9|0;j+=dl;if(j<0||j>80||(ax==='a'&&(j/9|0)!==r))break;if(P.sol[j]!=='#'){pos=j;break}}return paint()}
+      if(!/^[a-z]$/.test(k))return;
+      if(!locked(pos)){st.f[pos]=k;st.m[pos]=st.auto?(k===P.sol[pos]?3:1):0}
+      const e=ent(),j=e.cells.indexOf(pos),after=e.cells.slice(j+1).find(i=>!st.f[i]),before=e.cells.find(i=>!st.f[i]);
+      if(after!=null)pos=after;else if(before!=null)pos=before;else if(all.some(i=>!st.f[i]))step(1,true);else if(j<e.cells.length-1)pos=e.cells[j+1];
+      save();paint();checkDone()}
+    function checkDone(){if(st.done)return;if(all.some(i=>!st.f[i])){warned=false;return}
+      if(all.every(i=>st.f[i]===P.sol[i])){st.done=st.revAll?'rev':'won';const s=stat('middleweight');
+        if(st.done==='won'){record('middleweight',true,st.help?'With help':'Clean');s.best=Math.min(s.best||1e9,st.t);s.tsum=(s.tsum||0)+st.t;s.tn=(s.tn||0)+1;grid.classList.add('won')}else record('middleweight',false);
+        save();paint();api.finish(result())}
+      else if(!warned){warned=true;toast('Full, but not right. Something is off.')}}
+    const iv=setInterval(()=>{if(!st.done&&!paused&&!document.hidden&&!cur.sheet){st.t++;timeBtn.textContent=fmt(st.t);if(st.t%5===0)save()}},1000);
+    function togglePause(){if(st.done)return;paused=!paused;paint()}
+    function clueList(){const sec=(d,label)=>[el('h3',{},label),P.ents.filter(e=>e.dir===d).map(e=>el('button',{class:e.cells.every(i=>st.f[i])?'fill':'',onclick:()=>{closeSheet();dir=d;pos=e.cells.find(i=>!st.f[i])??e.cells[0];paint()}},el('b',{},String(e.n)),el('span',{},e.clue)))];
+      sheet('“'+P.t+'”',el('div',{class:'clist'},sec('a','Across'),sec('d','Down')))}
+    const chk=cs=>{st.help=true;cs.forEach(i=>{if(st.f[i]&&st.m[i]!==2)st.m[i]=st.f[i]===P.sol[i]?3:1})};
+    const rev=cs=>{st.help=true;cs.forEach(i=>{if(st.m[i]<2){st.m[i]=st.f[i]===P.sol[i]?3:2;st.f[i]=P.sol[i]}})};
+    const clr=cs=>cs.forEach(i=>{if(!locked(i)){st.f[i]='';st.m[i]=0}});
+    function hint(){const e=ent(),act=(label,fn)=>el('button',{onclick:()=>{closeSheet();fn();save();paint();checkDone()}},label);
+      sheet('Assistance',el('div',{class:'menu'},el('p',{class:'fine'},'No judgment. Some judgment.'),
+        act('Check this square',()=>chk([pos])),act('Check this word',()=>chk(e.cells)),act('Check the whole puzzle',()=>chk(all)),
+        act('Reveal this square',()=>rev([pos])),act('Reveal this word',()=>rev(e.cells)),
+        armBtn('Reveal the whole puzzle','Sure? That ends the puzzle. Tap again.',()=>{closeSheet();giveUp()}),
+        act('Clear this word',()=>clr(e.cells)),act('Clear the puzzle',()=>clr(all)),
+        el('div',{class:'opt'},el('span',{},'Autocheck as I type',el('small',{},'Marks every letter right or wrong immediately.')),toggle(st.auto,v=>{st.auto=v;if(v)chk(all);save();paint()},'Autocheck'))))}
+    function giveUp(){st.revAll=true;rev(all);save();paint();checkDone()}
+    function result(){const t=st.t;return st.done==='won'?{won:true,head:st.help?'Done, with a little help.':t<180?'Blistering.':t<360?'Brisk.':t<720?'Unhurried.':'Thorough.',
+      sub:`“${P.t}” in ${fmt(t)}${st.help?', assisted':''}.`,share:`Heavy Mental · Middleweight No. ${num(TODAY)} · ${fmt(t)}${st.help?' (assisted)':''}`}:{won:false,head:'Revealed.',sub:`“${P.t}” gave up its secrets. Tomorrow's won't go so quietly.`}}
+    paint();
+    return{key,hint,result,giveUp,destroy:()=>clearInterval(iv)}}};
+
+const GAMES=[fiver,hive,loose,square,mid];
+/*DEBUG*/
+
+/* ---------- sheets shared by every game ---------- */
+function statNums(g){const s=stat(g.id),streak=s.lastWin>=TODAY-1?s.streak:0;return el('div',{class:'nums'},[[s.played,'Played'],[s.played?Math.round(100*s.wins/s.played):0,'Win %'],[streak,'Streak'],[s.max,'Best streak']].map(([v,l])=>el('div',{},el('b',{},String(v)),el('span',{},l))))}
+function statsSheet(g){const s=stat(g.id),d=g.dist,mx=Math.max(1,...d.order.map(k=>s.dist[k]||0)),today=g.status().s==='done';
+  sheet(g.name+' statistics',el('div',{class:'prose'},statNums(g),el('p',{class:'fine'},d.label),
+    el('div',{class:'dist'},d.order.map(k=>{const v=s.dist[k]||0;return[el('span',{},k),el('div',{},el('div',{class:'b'+(today&&v&&s.lastBucket===k?' hi':''),style:`width:${Math.max(8,100*v/mx)}%`},String(v)))]})),
+    g.extraStats&&el('p',{},g.extraStats()),el('p',{class:'fine'},'Kept in this browser only. Clear your site data and it never happened.')))}
+function answerSheet(g,day){sheet(`${g.name}, ${day===TODAY?'today':'yesterday'}`,g.answers(day))}
+function resultSheet(g,r,fresh){
+  sheet(g.name,el('div',{class:'result'+(fresh&&r.won?' fresh':'')},el('h3',{class:'verdict'},r.head),r.won&&swash('vswash'),el('p',{class:'vsub'},r.sub),statNums(g),
+    el('div',{class:'ctl'},r.share&&el('button',{class:'pill pri',onclick:e=>copy(r.share,e.currentTarget)},'Copy result'),g.isOver()&&el('button',{class:'pill',onclick:()=>answerSheet(g,TODAY)},"Today's answers"),el('a',{class:'pill',href:'#',onclick:closeSheet},'All games'))))}
+function moreSheet(g){const inst=cur.inst,over=g.isOver();
+  sheet(g.name,el('div',{class:'menu'},
+    inst&&(over||(inst.hasResult&&inst.hasResult()))&&el('button',{onclick:()=>resultSheet(g,inst.result(),false)},"Today's result"),
+    el('button',{onclick:()=>statsSheet(g)},'Statistics'),
+    el('button',{onclick:()=>answerSheet(g,TODAY-1)},"Yesterday's answers"),
+    over?el('button',{onclick:()=>answerSheet(g,TODAY)},"Today's answers"):inst&&armBtn("Give up and see today's answers","Sure? That ends today's game. Tap again.",()=>{inst.giveUp();refreshBar();answerSheet(g,TODAY)}),
+    el('button',{onclick:settingsSheet},'Settings')))}
+function settingsSheet(){const seg=el('div',{class:'seg',role:'group','aria-label':'Theme'},['auto','light','dark'].map(t=>el('button',{'aria-pressed':String(S.settings.theme===t),onclick:e=>{S.settings.theme=t;save();applySettings();[...seg.children].forEach(b=>b.setAttribute('aria-pressed',String(b===e.currentTarget)))}},t[0].toUpperCase()+t.slice(1))));
+  sheet('Settings',el('div',{class:'prose'},
+    el('div',{},el('p',{class:'fine'},'Theme'),seg),
+    el('div',{class:'opt'},el('span',{},'Color-blind palette',el('small',{},'Orange and blue instead of blue and ochre.')),toggle(S.settings.cb,v=>{S.settings.cb=v;save();applySettings()},'Color-blind palette')),
+    el('div',{class:'opt'},el('span',{},'Fiver hard mode',el('small',{},'Revealed letters must be used in later guesses.')),toggle(S.settings.hard,v=>{const f=G('fiver');if(v&&f.g&&f.g.length&&!f.done){toast('Hard mode can only be switched on before your first guess.');return false}S.settings.hard=v;save()},'Fiver hard mode')),
+    el('div',{class:'menu'},armBtn('Reset all statistics','Really erase every streak? Tap again.',()=>{S.stats={};save();closeSheet();toast('Statistics erased. A fresh start.');if(!cur.g)hub()}))))}
+function aboutSheet(){sheet('About',el('div',{class:'prose'},
+  el('p',{},'Five word puzzles, new every midnight by your own clock.'),
+  el('p',{},"Each day's set is drawn by date, so everyone who opens this page on the same day gets the same puzzles, and yesterday's answers are always on file under More."),
+  el('p',{},'Fiver, Hive Mind and Square Deal draw from banks that take a year or more to repeat. Middleweight and Loose Ends get new hand-checked puzzles each week; when a week has none, they fall back on a bank of 28 crosswords and 108 boards.'),
+  el('p',{},'Progress and statistics are stored in this browser only.'),
+  el('p',{class:'fine'},'These are original takes on familiar word-puzzle formats and are not affiliated with any newspaper.')))}
+
+/* ---------- hub and routing ---------- */
+const QUIPS=['Five small puzzles. No coins, no lives, no confetti cannon.','Exercise for the part of you that owns a dictionary.','Your brain called. It would like a word.','Think of it as stretching, but for vocabulary.','No ads, no loot boxes. Just letters behaving badly.','A daily argument with the alphabet.','Cheaper than a subscription. Harder to brag about.'];
+function hub(){document.title='Heavy Mental';
+  const sts=GAMES.map(g=>g.status()),allDone=sts.every(s=>s.s==='done'),played=sts.filter(s=>s.s==='done'||s.s==='lost').length;
+  const date=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const next=el('span');
+  const tick=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.round((m-n)/1000));next.textContent=`New puzzles in ${s/3600|0}:${String((s/60|0)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};tick();
+  cur.iv=setInterval(tick,1000);
+  app.replaceChildren(el('div',{class:'hub'},
+    el('header',{class:'mast'+(allDone?' all':'')},el('h1',{class:'mark'},'Heavy Mental'),allDone&&swash('swash'),el('p',{class:'dateline'},`${date} · No. ${num(TODAY)}`),
+      el('p',{class:'tag'},allDone?'Five for five. Close the tab and go outside.':played===5?'All five played. The alphabet won a few.':QUIPS[((TODAY%QUIPS.length)+QUIPS.length)%QUIPS.length])),
+    el('nav',{class:'games','aria-label':'Games'},GAMES.map((g,i)=>{const s=sts[i];return el('a',{class:'row '+s.s,href:'#'+g.id},
+      svg('svg',{class:'seal',viewBox:'0 0 24 24','aria-hidden':'true'},svg('circle',{cx:12,cy:12,r:10}),s.s==='done'&&svg('path',{d:'M7.5 12.5l3 3 6-6.5'}),s.s==='lost'&&svg('path',{d:'M8 12h8'})),
+      el('span',{class:'name'},g.name),el('span',{class:'stat'},s.t||'Unplayed'),el('span',{class:'blurb'},g.blurb))})),
+    el('footer',{class:'foot'},next,el('span',{class:'links'},el('button',{class:'link',onclick:settingsSheet},'Settings'),el('button',{class:'link',onclick:aboutSheet},'About')))))}
+function refreshBar(){const g=cur.g;if(g&&cur.hintBtn)cur.hintBtn.textContent=g.isOver()?'Result':g.hintLabel||'Hint'}
+function openGame(g){document.title=g.name;
+  const stage=el('div',{class:'stage'});
+  const hintBtn=el('button',{class:'chip',onclick:()=>{const i=cur.inst;if(!i)return;g.isOver()?resultSheet(g,i.result(),false):i.hint()}},g.hintLabel||'Hint');
+  app.replaceChildren(el('div',{class:'game'},el('div',{class:'bar'},el('a',{class:'back',href:'#','aria-label':'All games'},'‹'),el('h1',{},g.name),
+    el('button',{class:'chip',onclick:()=>sheet('How '+g.name+' works',g.rules())},'Rules'),hintBtn,el('button',{class:'chip',onclick:()=>moreSheet(g)},'More')),stage));
+  cur.g=g;cur.hintBtn=hintBtn;
+  const go=()=>{if(cur.g!==g)return;stage.replaceChildren();
+    cur.inst=g.mount(stage,{finish:r=>{refreshBar();setTimeout(()=>{if(cur.g===g)resultSheet(g,r,true)},r.won&&!reduce?1300:450)},refresh:refreshBar});
+    refreshBar();if(!S.seen[g.id]){S.seen[g.id]=1;save();sheet('How '+g.name+' works',g.rules())}};
+  if(VALID)go();else{stage.append(el('p',{class:'loading'},'Sharpening pencils…'));
+    loadDict().then(go,()=>{if(cur.g===g)stage.replaceChildren(el('div',{class:'loading'},el('p',{},"The dictionary didn't load. Without it this is just a keyboard."),el('button',{class:'pill',onclick:()=>route()},'Try again')))})}}
+function route(){if(cur.sheet){cur.sheet.remove()}if(cur.inst&&cur.inst.destroy)cur.inst.destroy();clearInterval(cur.iv);cur={};
+  const g=GAMES.find(g=>g.id===location.hash.slice(1));g?openGame(g):hub()}
+addEventListener('hashchange',route);
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Escape'&&cur.sheet)return closeSheet();
+  const i=cur.inst;if(cur.sheet||!i||!i.key)return;
+  const k=e.key.length===1?e.key.toLowerCase():e.key,ae=document.activeElement;
+  if((k==='Enter'||k===' ')&&ae&&ae.matches('button,a')&&!ae.classList.contains('xc'))return;
+  if(/^[a-z ]$/.test(k)||k==='Enter'||k==='Backspace'||k.startsWith('Arrow')){e.preventDefault();i.key(k)}});
+/* Mouse and touch presses should not park focus on a control, or the next Enter would press it again. */
+addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('#app button'))e.preventDefault()});
+setInterval(()=>{const d=dayNum(new Date());if(d!==TODAY){TODAY=d;toast('Midnight. Fresh puzzles.',3000);loadBatches().then(route)}},30000);
+applySettings();route();loadDict().catch(()=>{});

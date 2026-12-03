@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Bundle src/ into docs/index.html. Run from anywhere: python3 src/build.py [--debug OUT.html]"""
+import json, re, sys, os
+H=os.path.dirname(os.path.abspath(__file__)); R=os.path.dirname(H); D=os.path.join(H,'data')
+rd=lambda *p: open(os.path.join(*p),encoding='utf-8').read()
+five=rd(D,'five.txt').split()
+xw=json.loads(rd(D,'xw_bank.json')); st=json.loads(rd(D,'strands_bank.json'))
+N=9
+for p in xw:
+    ws=[]
+    for lines in (p['g'],[''.join(p['g'][r][c] for r in range(N)) for c in range(N)]):
+        for l in lines: ws+=re.findall(r'[a-z]+',l)
+    assert len(set(ws))==len(ws) and set(ws)==set(p['c']),p['t']
+assert len(st)%3==0 and all(st[i]['c']==st[i+1]['c']==st[i+2]['c'] for i in range(0,len(st),3))
+for b in st: assert sorted(c for w,pth in b['w'] for c in pth)==list(range(48)) and b['w'][0][0]==b['s']
+DATA={'five':' '.join(five),'bee':json.loads(rd(D,'bee_bank.json')),'lb':json.loads(rd(D,'lb_bank.json')),'st':st,'xw':xw}
+js=rd(H,'app.js').replace('/*DATA*/null',json.dumps(DATA,separators=(',',':'),ensure_ascii=False))
+out=os.path.join(R,'docs','index.html')
+if '--debug' in sys.argv:
+    out=sys.argv[sys.argv.index('--debug')+1]
+    js=js.replace('/*DEBUG*/','window.__hm={pick,midPick,D,looseBoard,bee,xw,BX,loadBatches,get TODAY(){return TODAY},set TODAY(v){TODAY=v}};')
+html=rd(H,'app.html').replace('/*CSS*/',rd(H,'app.css')).replace('/*JS*/',js)
+open(out,'w',encoding='utf-8').write(html)
+print('built',out,len(html),'bytes;',len(xw),'crosswords,',len(st),'boards')
