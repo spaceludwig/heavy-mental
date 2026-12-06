@@ -1,6 +1,6 @@
 # Heavy Mental
 
-Five daily word games on one static page: **Fiver**, **Hive Mind**, **Loose Ends**, **Square Deal** and **Middleweight**.
+Six daily word games on one static page: **Fiver**, **Hive Mind**, **Loose Ends**, **Square Deal**, **Group Think** and **Middleweight**.
 New puzzles arrive at midnight by the player's own clock. Progress and statistics stay in the player's browser.
 
 These are original takes on familiar word-puzzle formats and are not affiliated with any newspaper.
@@ -26,8 +26,15 @@ writes `docs/index.html` from `src/`. No dependencies beyond Python 3.
 
 ## How new puzzles arrive
 
-Fiver, Hive Mind and Square Deal draw from large banks by date. Middleweight and Loose Ends also get
-freshly written puzzles: once a week a scheduled Claude run follows `tools/RUNBOOK.md`, writes seven
-crosswords and three Loose Ends boards for an upcoming Friday-to-Thursday week, and opens a pull request.
+Fiver, Hive Mind and Square Deal draw from large banks by date. Middleweight, Loose Ends and Group Think
+also get freshly written puzzles: once a week a scheduled Claude run follows `tools/RUNBOOK.md`, writes seven
+crosswords, three Loose Ends boards and seven Group Think grids for an upcoming Friday-to-Thursday week,
+and opens a pull request.
 **Merging the pull request is the approval.** If a week has no merged batch, those two games fall back on
-their standing banks (28 crosswords, 108 boards), so nothing breaks when a batch is skipped.
+their standing banks (28 crosswords, 108 boards, 30 word grids), so nothing breaks when a batch is skipped.
+
+## Work-safe
+
+No game uses a crude, explicit, insulting or drug-related word as an answer, and the worst of them are not
+accepted as guesses at all. `tools/worksafe.py` defines both tiers, filters `docs/words.csv`, and is run by
+the puzzle tools; `python3 tools/worksafe.py scan` re-checks everything.

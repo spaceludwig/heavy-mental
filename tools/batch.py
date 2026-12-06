@@ -2,7 +2,7 @@
 """Assemble, check and render a weekly batch of Heavy Mental puzzles.
 
   python3 tools/batch.py assemble --start 2026-12-18 --xw work/xw/a.json work/xw/b.json ... \
-        --clues work/clues.txt --boards work/boards.json
+        --clues work/clues.txt --boards work/boards.json --groups work/groups.json
   python3 tools/batch.py check  docs/puzzles/2026-12-18.json
   python3 tools/batch.py review docs/puzzles/2026-12-18.json > work/REVIEW.md
   python3 tools/batch.py used      (titles, themes and weeks already taken)
@@ -16,6 +16,8 @@ clues.txt holds one section per crossword:
 """
 import sys, os, re, json, glob, argparse, datetime as dt
 T=os.path.dirname(os.path.abspath(__file__)); R=os.path.dirname(T)
+sys.path.insert(0,T)
+import worksafe
 N=9; ANCHOR=dt.date(2026,12,18); BOARD_DAYS=[0,2,4,6,1,3,5]
 rd=lambda p: open(p,encoding='utf-8').read()
 
@@ -39,7 +41,10 @@ def entries(g):
     return sorted(out,key=lambda e:(e[1],e[0]))
 
 def used(skip=None):
-    titles=set(); themes=set(); lines=set()
+    titles=set(); themes=set(); lines=set(); cats=set()
+    gb=os.path.join(R,'src','data','groups_bank.json')
+    if os.path.exists(gb):
+        for p in json.loads(rd(gb)): cats|={q['n'].lower() for q in p['g']}
     for p in json.loads(rd(os.path.join(R,'src','data','xw_bank.json'))): titles.add(p['t'].lower())
     for b in json.loads(rd(os.path.join(R,'src','data','strands_bank.json'))): themes.add(b['c'].lower()); lines.add(b['s'])
     for f in glob.glob(os.path.join(R,'docs','puzzles','*.json')):
@@ -47,7 +52,8 @@ def used(skip=None):
         b=json.loads(rd(f))
         for p in b.get('crosswords',[]): titles.add(p['t'].lower())
         for x in b.get('boards',[]): themes.add(x['c'].lower()); lines.add(x['s'])
-    return titles,themes,lines
+        for p in b.get('groups',[]): cats|={q['n'].lower() for q in p['g']}
+    return titles,themes,lines,cats
 
 def check(b,path=None):
     E=[]; W=[]
@@ -57,7 +63,12 @@ def check(b,path=None):
     if path and os.path.basename(path)!=f'{start}.json': E.append('file name must be <start>.json')
     if start<=dt.date.today(): W.append('this week has already begun; changing a live puzzle mid-day confuses players')
     week=[str(start+dt.timedelta(days=i)) for i in range(7)]
-    titles,themes,lines=used(path)
+    titles,themes,lines,cats=used(path)
+    def safe(tag,words=(),texts=()):
+        for w in words:
+            if worksafe.level(w): E.append(f'{tag}: {w.upper()} is not work-safe')
+        for t in texts:
+            for w in worksafe.text_hits(t): E.append(f'{tag}: "{t}" contains {w.upper()}, which is not work-safe')
     common=set(rd(os.path.join(T,'data','common2.txt')).split()); ban=set(rd(os.path.join(T,'data','ban.txt')).split())
     xs=b.get('crosswords',[])
     if [p.get('d') for p in xs]!=week: E.append('crosswords must be exactly seven, dated one per day from start')
@@ -65,7 +76,7 @@ def check(b,path=None):
     for p in xs:
         t=p.get('t','?'); g=p.get('g',[]); c=p.get('c',{}); tag=f'"{t}"'
         if t.lower() in titles or t.lower() in seen: E.append(f'{tag}: title already used')
-        seen.add(t.lower())
+        seen.add(t.lower()); safe(tag,c.keys(),[t]+list(c.values()))
         if len(g)!=N or any(len(r)!=N or re.sub('[a-z#]','',r) for r in g): E.append(f'{tag}: grid must be nine rows of nine a-z or #'); continue
         flat=''.join(g)
         if any((flat[i]=='#')!=(flat[80-i]=='#') for i in range(81)): E.append(f'{tag}: black squares are not rotationally symmetric')
@@ -101,6 +112,7 @@ def check(b,path=None):
     if len(set(ds))!=len(ds) or any(d not in week for d in ds): E.append('boards need distinct dates inside the week')
     for x in bs:
         tag=f'board "{x.get("c","?")}"'; g=x.get('g',''); w=x.get('w',[])
+        safe(tag,[wd for wd,_ in w],[x.get('c','')])
         if x.get('c','').lower() in themes: E.append(f'{tag}: theme title already used')
         if x.get('s') in lines: W.append(f'{tag}: through-line {x.get("s")} has been used before')
         themes.add(x.get('c','').lower())
@@ -115,11 +127,29 @@ def check(b,path=None):
         p=w[0][1]; cols={i%6 for i in p}; rows={i//6 for i in p}
         if not ({0,5}<=cols or {0,7}<=rows): E.append(f'{tag}: the through-line does not reach two opposite edges')
         if len(w)<5 or len(w)>10: W.append(f'{tag}: {len(w)} words is unusual (6 to 9 is typical)')
+    gs=b.get('groups',[])
+    if gs and [p.get('d') for p in gs]!=week: E.append('groups must be exactly seven, dated one per day from start (or left out entirely)')
+    seenw={}
+    for p in gs:
+        tag=f'groups {p.get("d","?")}'; q=p.get('g',[])
+        if len(q)!=4 or any(not x.get('n') or len(x.get('w',[]))!=4 for x in q): E.append(f'{tag}: needs four named groups of four words'); continue
+        ws=[w for x in q for w in x['w']]
+        if len(set(ws))!=16: E.append(f'{tag}: a word appears twice')
+        for w in ws:
+            if not re.fullmatch('[A-Z]{2,10}',w): E.append(f'{tag}: {w} must be one word of 2 to 10 capital letters')
+        if len({x['n'].lower() for x in q})!=4: E.append(f'{tag}: two groups share a name')
+        safe(tag,ws,[x['n'] for x in q])
+        for x in q:
+            if x['n'].lower() in cats: W.append(f'{tag}: the category "{x["n"]}" has been used before')
+            cats.add(x['n'].lower())
+            key=frozenset(x['w'])
+            if key in seenw: E.append(f'{tag}: the group {sorted(key)} repeats {seenw[key]}')
+            seenw[key]=tag
     return E,W
 
 def dump(b,path):
     line=lambda o: json.dumps(o,separators=(',',':'),ensure_ascii=False)
-    s='{"start":"%s",\n"crosswords":[\n%s\n],\n"boards":[\n%s\n]}\n'%(b['start'],',\n'.join(line(p) for p in b['crosswords']),',\n'.join(line(x) for x in b['boards']))
+    s='{"start":"%s",\n"crosswords":[\n%s\n],\n"boards":[\n%s\n],\n"groups":[\n%s\n]}\n'%(b['start'],',\n'.join(line(p) for p in b['crosswords']),',\n'.join(line(x) for x in b['boards']),',\n'.join(line(x) for x in b.get('groups',[])))
     json.loads(s); open(path,'w',encoding='utf-8').write(s)
 
 def review(b):
@@ -135,22 +165,26 @@ def review(b):
             o+=[f'**{name}**','']+[f'- {n}. {p["c"][w]} ({len(w)})' for n,dd,w in es if dd==d]+['']
     if b['boards']:
         o+=['## Loose Ends','']+[f'- {day(x["d"])}: "{x["c"]}" ({len(x["w"])} words, through-line of {len(x["s"])} letters)' for x in b['boards']]+['']
+    if b.get('groups'):
+        o+=['## Group Think','','Sixteen words a day, alphabetical here. The groups are with the answers.','']+[f'- {day(p["d"])}: '+', '.join(sorted(w for q in p['g'] for w in q['w'])) for p in b['groups']]+['']
     o+=['---','','## Answers (spoilers from here down)','']
     for p in b['crosswords']:
         o+=[f'**"{p["t"]}"** (theme: {", ".join(w.upper() for w in p.get("theme",[]))})','','```']+[' '.join(ch.upper() if ch!='#' else '#' for ch in r) for r in p['g']]+['```','']
     for x in b['boards']:
         o+=[f'**"{x["c"]}"**: {x["s"]}; '+', '.join(w for w,_ in x['w'][1:]),'']
+    for p in b.get('groups',[]):
+        o+=[f'**Group Think, {day(p["d"])}** (plain to sneaky)','']+[f'{k+1}. {q["n"]}: '+', '.join(q['w']) for k,q in enumerate(p['g'])]+['']
     return '\n'.join(o)
 
 def main():
     ap=argparse.ArgumentParser(); sub=ap.add_subparsers(dest='cmd',required=True)
-    a=sub.add_parser('assemble'); a.add_argument('--start',required=True); a.add_argument('--xw',nargs='+',required=True); a.add_argument('--clues',required=True); a.add_argument('--boards')
+    a=sub.add_parser('assemble'); a.add_argument('--start',required=True); a.add_argument('--xw',nargs='+',required=True); a.add_argument('--clues',required=True); a.add_argument('--boards'); a.add_argument('--groups')
     for name in ('check','review'): sub.add_parser(name).add_argument('file')
     sub.add_parser('used')
     A=ap.parse_args()
     if A.cmd=='used':
-        t,th,ln=used()
-        print('Crossword titles used:',', '.join(sorted(t))); print('Loose Ends themes used:',', '.join(sorted(th))); print('Through-lines used:',', '.join(sorted(ln)))
+        t,th,ln,ct=used()
+        print('Crossword titles used:',', '.join(sorted(t))); print('Loose Ends themes used:',', '.join(sorted(th))); print('Through-lines used:',', '.join(sorted(ln))); print('Group Think categories used:',', '.join(sorted(ct)))
         ws=sorted(f[:-5] for f in os.listdir(os.path.join(R,'docs','puzzles')) if f.endswith('.json')); print('Weeks on file:',', '.join(ws) or 'none')
         return
     if A.cmd=='assemble':
@@ -169,7 +203,8 @@ def main():
         bs=[]
         for i,x in enumerate(json.loads(rd(A.boards)) if A.boards else []):
             bs.append({'d':str(start+dt.timedelta(days=BOARD_DAYS[i])),'c':x['c'],'s':x['s'],'g':x['g'],'w':x['w']})
-        b={'start':A.start,'crosswords':xs,'boards':bs}; path=os.path.join(R,'docs','puzzles',A.start+'.json')
+        gs=[{'d':str(start+dt.timedelta(days=i)),'g':p['g']} for i,p in enumerate(json.loads(rd(A.groups)) if A.groups else [])]
+        b={'start':A.start,'crosswords':xs,'boards':bs,'groups':gs}; path=os.path.join(R,'docs','puzzles',A.start+'.json')
         dump(b,path); print('wrote',path)
     else:
         path=A.file; b=json.loads(rd(path))

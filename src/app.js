@@ -22,17 +22,19 @@ function pick(bank,day,salt){const n=bank.length,cyc=Math.floor(day/n),i=((day%n
    the next 14 days serve the new grids, then all 28 are reshuffled every cycle. */
 /* Weekly batches live in puzzles/<friday>.json and reach the site by merged pull request.
    A dated entry replaces that day's draw from the rotation. Weeks run Friday to Thursday from 18 Dec 2026. */
-const BATCH0=EPOCH+15,BX={xw:{},st:{}},bSeen={};
+const BATCH0=EPOCH+15,BX={xw:{},st:{},gt:{}},bSeen={};
 const weekOf=d=>BATCH0+7*Math.floor((d-BATCH0)/7);
 const okXw=x=>x&&x.d&&x.t&&x.c&&Array.isArray(x.g)&&x.g.length===9&&x.g.every(r=>typeof r==='string'&&r.length===9);
+const okGt=x=>x&&x.d&&Array.isArray(x.g)&&x.g.length===4&&x.g.every(q=>q&&q.n&&Array.isArray(q.w)&&q.w.length===4);
 const okSt=x=>x&&x.d&&x.c&&x.s&&typeof x.g==='string'&&x.g.length===48&&Array.isArray(x.w)&&x.w.length>2;
 function loadBatches(){const ws=[...new Set([TODAY,TODAY-1].filter(d=>d>=BATCH0).map(weekOf))].filter(w=>!bSeen[w]);
   return Promise.all(ws.map(w=>fetch('puzzles/'+dkey(w)+'.json').then(r=>{if(r.ok)return r.json();if(r.status===404)bSeen[w]=1;return null}).then(b=>{if(!b)return;bSeen[w]=1;
-    for(const x of b.crosswords||[])if(okXw(x))BX.xw[x.d]=x;for(const x of b.boards||[])if(okSt(x))BX.st[x.d]=x}).catch(()=>{})))}
+    for(const x of b.crosswords||[])if(okXw(x))BX.xw[x.d]=x;for(const x of b.boards||[])if(okSt(x))BX.st[x.d]=x;for(const x of b.groups||[])if(okGt(x))BX.gt[x.d]=x}).catch(()=>{})))}
 function midPick(day){const b=BX.xw[dkey(day)];if(b)return b;if(day<=EPOCH)return pick(D.xw.slice(0,14),day,'mid');
   const k=day-EPOCH-1,n=D.xw.length;
   if(k<14)return D.xw[14+perm(14,'mid-new')[k]];
   const j=k-14,c=Math.floor(j/n);return D.xw[perm(n,'mid-all'+c)[j%n]]}
+const groupPick=day=>BX.gt[dkey(day)]||pick(D.gt,day,'group');
 function looseBoard(day){const b=BX.st[dkey(day)];if(b)return b;const n=D.st.length/3,cyc=Math.floor(day/n),i=((day%n)+n)%n;return D.st[perm(n,'loose'+cyc)[i]*3+((cyc%3)+3)%3]}
 
 /* ---------- saved state (this browser only) ---------- */
@@ -371,7 +373,58 @@ const mid={id:'middleweight',name:'Middleweight',blurb:'A 9×9 crossword. Bigger
     paint();
     return{key,hint,result,giveUp,destroy:()=>clearInterval(iv)}}};
 
-const GAMES=[fiver,hive,loose,square,mid];
+/* ---------- 6. Group Think ---------- */
+const GSQ=['🟨','🟩','🟦','🟪'];
+const group={id:'group-think',name:'Group Think',blurb:'Sixteen words, four groups, several traps.',
+  isOver:()=>!!G('group').done,
+  status(){const s=G('group');if(s.done==='won')return{s:'done',t:s.miss?plural(s.miss,'mistake'):'Flawless'};if(s.done)return{s:'lost',t:'Missed'};return s.log&&s.log.length?{s:'going',t:`${s.f.length} of 4 found`}:{s:'new',t:''}},
+  rules:()=>el('div',{class:'prose'},
+    el('p',{},'Sixteen words hide four groups of four. Each group shares something: a category, a missing word, a trick of spelling or sound.'),
+    el('p',{},'Pick four words and press ',el('b',{},'Submit'),'. Right, and the group is named and set aside. Wrong, and you lose one of your four chances.'),
+    el('p',{},'Plenty of words look at home in more than one group. That is the game. There is exactly one way to sort all sixteen.'),
+    el('p',{},el('span',{class:'sw g0'}),el('span',{class:'sw g1'}),el('span',{class:'sw g2'}),el('span',{class:'sw g3'}),'Groups run from plain to sneaky, in that order.'),
+    el('p',{},el('b',{},'Hint'),' names one group without saying who is in it. Two a day, and the scorecard will mention it.')),
+  answers(d){const P=groupPick(d);return el('div',{class:'prose'},P.g.map((q,k)=>el('p',{},el('span',{class:'sw g'+k}),el('b',{},q.n),': '+q.w.join(', '))))},
+  dist:{order:['0','1','2','3'],label:'Mistakes'},
+  mount(stage,api){
+    const P=groupPick(TODAY),st=G('group');st.f=st.f||[];st.log=st.log||[];st.miss=st.miss||0;st.h=st.h||[];st.tried=st.tried||[];
+    const W=P.g.flatMap((q,k)=>q.w.map(w=>({w,k})));
+    if(!st.o||st.o.length!==16)st.o=perm(16,'group-o'+TODAY);
+    let sel=[],busy=false;
+    const board=el('div',{class:'gboard',role:'group','aria-label':'Word grid'}),lives=el('span',{class:'glives'}),hintLine=el('p',{class:'hintline'});
+    const bSub=el('button',{class:'pill pri',onclick:submit},'Submit'),bClr=el('button',{class:'pill',onclick:()=>{sel=[];paint()}},'Deselect'),bShuf=el('button',{class:'pill','aria-label':'Shuffle words',onclick:shuffle},'Shuffle');
+    stage.append(el('div',{class:'lfoot'},lives,el('span',{},'Find four groups of four')),el('div',{class:'boardwrap'},board),hintLine,el('div',{class:'ctl'},bShuf,bClr,bSub));
+    const mine=k=>st.done!=='lost'||st.f.indexOf(k)<(st.n??4);
+    function paint(fresh){
+      board.replaceChildren(
+        ...st.f.map((k,j)=>el('div',{class:'gband g'+k+(mine(k)?'':' rev')+(fresh===k?' in':''),style:`--d:${j}`},el('b',{},P.g[k].n),el('span',{},P.g[k].w.join(', ')))),
+        ...st.o.filter(i=>!st.f.includes(W[i].k)).map(i=>el('button',{class:'gt'+(sel.includes(i)?' on':''),style:`--n:${Math.max(5,W[i].w.length)}`,'aria-pressed':String(sel.includes(i)),onpointerdown:e=>e.preventDefault(),onclick:()=>tap(i)},W[i].w)));
+      lives.replaceChildren('Chances',el('span',{class:'pips'},[0,1,2,3].map(i=>el('i',{class:i<4-st.miss?'on':''}))));
+      const hs=st.h.filter(k=>!st.f.includes(k));hintLine.textContent=st.done?'':hs.length?'Hint: one group is “'+hs.map(k=>P.g[k].n).join('” and another is “')+'”.':'';
+      bSub.disabled=!!st.done||sel.length!==4;bClr.disabled=!!st.done||!sel.length;bShuf.disabled=!!st.done}
+    function tap(i){if(st.done||busy)return;const j=sel.indexOf(i);if(j>=0)sel.splice(j,1);else if(sel.length<4)sel.push(i);else return toast('Four at a time. Drop one first.');paint()}
+    function shuffle(){if(st.done)return;for(let j=15;j>0;j--){const k=Math.floor(Math.random()*(j+1));[st.o[j],st.o[k]]=[st.o[k],st.o[j]]}save();paint()}
+    function end(won){st.n=st.f.length;st.done=won?'won':'lost';[0,1,2,3].forEach(k=>{if(!st.f.includes(k))st.f.push(k)});sel=[];record('group-think',won,String(st.miss));save();paint();if(won)board.classList.add('won')}
+    function submit(){if(st.done||busy||sel.length!==4)return;
+      const key=[...sel].sort((a,b)=>a-b).join(),ks=sel.map(i=>W[i].k),cnt=[0,1,2,3].map(k=>ks.filter(x=>x===k).length),top=Math.max(...cnt);
+      if(st.tried.includes(key))return toast('You already tried those four.');
+      st.tried.push(key);st.log.push(ks);
+      if(top===4){const k=ks[0];st.f.push(k);sel=[];
+        if(st.f.length===3){const last=[0,1,2,3].find(x=>!st.f.includes(x));st.f.push(last);st.log.push([last,last,last,last])}
+        if(st.f.length===4){end(true);return api.finish(result())}
+        save();paint(k);return toast(['Yes.','That is one.','Tidy.'][st.f.length-1]||'Yes.')}
+      st.miss++;save();busy=true;board.classList.add('shake');toast(st.miss>=4?'Out of chances.':top===3?'One away.':'Not a group.');
+      setTimeout(()=>{busy=false;board.classList.remove('shake');if(st.miss>=4){end(false);api.finish(result())}else paint()},reduce?0:420);paint()}
+    function hint(){if(st.h.length>=2)return toast('Two hints is the limit. The rest is on you.');
+      const k=[0,1,2,3].find(k=>!st.f.includes(k)&&!st.h.includes(k));if(k==null)return toast('Nothing left to hint at.');
+      st.h.push(k);save();paint();toast('One group: '+P.g[k].n+'.',2600)}
+    function result(){const won=st.done==='won',hn=st.h.length;return{won,head:won?['Flawless.','Sharp.','Sorted.','By a thread.'][st.miss]:'Scattered.',
+      sub:won?`Four groups, ${st.miss?plural(st.miss,'mistake'):'no mistakes'}${hn?', '+plural(hn,'hint'):''}.`:`${st.n} of 4 groups found. The dashed ones got away.`,
+      share:`Heavy Mental · Group Think No. ${num(TODAY)}${hn?' (+'+plural(hn,'hint')+')':''}\n`+st.log.map(r=>r.map(k=>GSQ[k]).join('')).join('\n')}}
+    paint();
+    return{hint,result,giveUp(){if(st.done)return;end(false)}}}};
+
+const GAMES=[fiver,hive,loose,square,group,mid];
 /*DEBUG*/
 
 /* ---------- sheets shared by every game ---------- */
@@ -398,14 +451,15 @@ function settingsSheet(){const seg=el('div',{class:'seg',role:'group','aria-labe
     el('div',{class:'opt'},el('span',{},'Fiver hard mode',el('small',{},'Revealed letters must be used in later guesses.')),toggle(S.settings.hard,v=>{const f=G('fiver');if(v&&f.g&&f.g.length&&!f.done){toast('Hard mode can only be switched on before your first guess.');return false}S.settings.hard=v;save()},'Fiver hard mode')),
     el('div',{class:'menu'},armBtn('Reset all statistics','Really erase every streak? Tap again.',()=>{S.stats={};save();closeSheet();toast('Statistics erased. A fresh start.');if(!cur.g)hub()}))))}
 function aboutSheet(){sheet('About',el('div',{class:'prose'},
-  el('p',{},'Five word puzzles, new every midnight by your own clock.'),
+  el('p',{},'Six word puzzles, new every midnight by your own clock.'),
   el('p',{},"Each day's set is drawn by date, so everyone who opens this page on the same day gets the same puzzles, and yesterday's answers are always on file under More."),
-  el('p',{},'Fiver, Hive Mind and Square Deal draw from banks that take a year or more to repeat. Middleweight and Loose Ends get new hand-checked puzzles each week; when a week has none, they fall back on a bank of 28 crosswords and 108 boards.'),
+  el('p',{},'Fiver, Hive Mind and Square Deal draw from banks that take a year or more to repeat. Middleweight, Loose Ends and Group Think get new hand-checked puzzles each week; when a week has none, they fall back on a bank of 28 crosswords, 108 boards and 30 word grids.'),
+  el('p',{},'The word lists are kept work-safe: nothing crude, explicit or insulting is used as an answer, and the worst of it is not accepted at all.'),
   el('p',{},'Progress and statistics are stored in this browser only.'),
   el('p',{class:'fine'},'These are original takes on familiar word-puzzle formats and are not affiliated with any newspaper.')))}
 
 /* ---------- hub and routing ---------- */
-const QUIPS=['Five small puzzles. No coins, no lives, no confetti cannon.','Exercise for the part of you that owns a dictionary.','Your brain called. It would like a word.','Think of it as stretching, but for vocabulary.','No ads, no loot boxes. Just letters behaving badly.','A daily argument with the alphabet.','Cheaper than a subscription. Harder to brag about.'];
+const QUIPS=['Six small puzzles. No coins, no lives, no confetti cannon.','Exercise for the part of you that owns a dictionary.','Your brain called. It would like a word.','Think of it as stretching, but for vocabulary.','No ads, no loot boxes. Just letters behaving badly.','A daily argument with the alphabet.','Cheaper than a subscription. Harder to brag about.'];
 function hub(){document.title='Heavy Mental';
   const sts=GAMES.map(g=>g.status()),allDone=sts.every(s=>s.s==='done'),played=sts.filter(s=>s.s==='done'||s.s==='lost').length;
   const date=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
@@ -414,7 +468,7 @@ function hub(){document.title='Heavy Mental';
   cur.iv=setInterval(tick,1000);
   app.replaceChildren(el('div',{class:'hub'},
     el('header',{class:'mast'+(allDone?' all':'')},el('h1',{class:'mark'},'Heavy Mental'),allDone&&swash('swash'),el('p',{class:'dateline'},`${date} · No. ${num(TODAY)}`),
-      el('p',{class:'tag'},allDone?'Five for five. Close the tab and go outside.':played===5?'All five played. The alphabet won a few.':QUIPS[((TODAY%QUIPS.length)+QUIPS.length)%QUIPS.length])),
+      el('p',{class:'tag'},allDone?'Six for six. Close the tab and go outside.':played===GAMES.length?'All six played. The alphabet won a few.':QUIPS[((TODAY%QUIPS.length)+QUIPS.length)%QUIPS.length])),
     el('nav',{class:'games','aria-label':'Games'},GAMES.map((g,i)=>{const s=sts[i];return el('a',{class:'row '+s.s,href:'#'+g.id},
       svg('svg',{class:'seal',viewBox:'0 0 24 24','aria-hidden':'true'},svg('circle',{cx:12,cy:12,r:10}),s.s==='done'&&svg('path',{d:'M7.5 12.5l3 3 6-6.5'}),s.s==='lost'&&svg('path',{d:'M8 12h8'})),
       el('span',{class:'name'},g.name),el('span',{class:'stat'},s.t||'Unplayed'),el('span',{class:'blurb'},g.blurb))})),
