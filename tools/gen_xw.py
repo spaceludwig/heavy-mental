@@ -5,6 +5,9 @@ df={l.split()[0]:int(l.split()[1]) for l in open('df.txt')}
 BASE=set(open('dict_base.txt').read().split())
 COMMON=set(open('common2.txt').read().split())
 BAN=set(open('ban.txt').read().split()) if __import__('os').path.exists('ban.txt') else set()
+__import__('sys').path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+import worksafe
+BAN|={w for w in BASE|COMMON if worksafe.level(w)}  # work-safe: never fill a grid with these
 pool=collections.defaultdict(dict)
 for w in COMMON:
     if w in BAN or w in RUDE: continue
