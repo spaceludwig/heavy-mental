@@ -280,6 +280,7 @@ p,h1,h2,h3{margin:0}
 
 /* Group Think */
 .gboard{width:min(100cqw,460px);height:min(100cqh,330px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:7px;user-select:none;-webkit-user-select:none}
+.gt>span,.gband>b,.gband>span{display:inline-block;white-space:nowrap;max-width:none}
 .gt{border-radius:8px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:clamp(9.5px,calc(29cqw / var(--n)),15px);letter-spacing:.02em;text-transform:uppercase;line-height:1.1;padding:0 2px;min-width:0;overflow:hidden;transition:background .12s,color .12s,transform .12s}
 .gt:active{transform:scale(.97)}
 .gt.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -288,6 +289,8 @@ p,h1,h2,h3{margin:0}
 .gband b{font:400 clamp(17px,5.2cqw,21px)/1.05 var(--display)}
 .gband span{font-size:clamp(10.5px,3.1cqw,12.5px);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
 .g0{background:var(--g0)}.g1{background:var(--g1)}.g2{background:var(--g2)}.g3{background:var(--g3)}
+.gband.ask{background:var(--surface);border:1.5px dashed var(--ink);width:100%;cursor:pointer}
+.gband.ask b{font-style:italic}
 .gband.rev{background:none;border:1.5px dashed var(--muted);color:var(--muted)}
 .gband.in{animation:pop .3s ease}
 .gboard.won .gband{animation:rise .55s ease calc(var(--d)*110ms) both}
@@ -684,6 +687,7 @@ const group={id:'group-think',name:'Group Think',blurb:'Sixteen words, four grou
     el('p',{},'Sixteen words hide four groups of four. Each group shares something: a category, a missing word, a trick of spelling or sound.'),
     el('p',{},'Pick four words and press ',el('b',{},'Submit'),'. Right, and the group is named and set aside. Wrong, and you lose one of your four chances.'),
     el('p',{},'Plenty of words look at home in more than one group. That is the game. There is exactly one way to sort all sixteen.'),
+    el('p',{},'Find three groups and the last four words are left standing, unnamed. Work out what unites them, then tap to check yourself.'),
     el('p',{},el('span',{class:'sw g0'}),el('span',{class:'sw g1'}),el('span',{class:'sw g2'}),el('span',{class:'sw g3'}),'Groups run from plain to sneaky, in that order.'),
     el('p',{},el('b',{},'Hint'),' names one group without saying who is in it. Two a day, and the scorecard will mention it.')),
   answers(d){const P=groupPick(d);return el('div',{class:'prose'},P.g.map((q,k)=>el('p',{},el('span',{class:'sw g'+k}),el('b',{},q.n),': '+q.w.join(', '))))},
@@ -697,23 +701,31 @@ const group={id:'group-think',name:'Group Think',blurb:'Sixteen words, four grou
     const bSub=el('button',{class:'pill pri',onclick:submit},'Submit'),bClr=el('button',{class:'pill',onclick:()=>{sel=[];paint()}},'Deselect'),bShuf=el('button',{class:'pill','aria-label':'Shuffle words',onclick:shuffle},'Shuffle');
     stage.append(el('div',{class:'lfoot'},lives,el('span',{},'Find four groups of four')),el('div',{class:'boardwrap'},board),hintLine,el('div',{class:'ctl'},bShuf,bClr,bSub));
     const mine=k=>st.done!=='lost'||st.f.indexOf(k)<(st.n??4);
+    /* The last group is never named for you: its four words wait, unnamed, until the player asks. */
+    const ask=j=>st.done==='won'&&j===3&&!st.rv;
+    /* Shrink any label that is wider than its box, measured in the real font, until it fits. */
+    function fit(){for(const s of board.querySelectorAll('.gt>span,.gband>b,.gband>span')){s.style.fontSize='';const max=s.parentNode.clientWidth-(s.parentNode.classList.contains('gt')?8:16);if(max<=0)continue;let fs=parseFloat(getComputedStyle(s).fontSize);while(s.offsetWidth>max&&fs>6){fs-=.5;s.style.fontSize=fs+'px'}}}
+    function reveal(){if(st.rv)return;st.rv=1;save();paint(st.f[3]);board.classList.add('won');api.finish(result())}
+    addEventListener('resize',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
     function paint(fresh){
       board.replaceChildren(
-        ...st.f.map((k,j)=>el('div',{class:'gband g'+k+(mine(k)?'':' rev')+(fresh===k?' in':''),style:`--d:${j}`},el('b',{},P.g[k].n),el('span',{},P.g[k].w.join(', ')))),
-        ...st.o.filter(i=>!st.f.includes(W[i].k)).map(i=>el('button',{class:'gt'+(sel.includes(i)?' on':''),style:`--n:${Math.max(5,W[i].w.length)}`,'aria-pressed':String(sel.includes(i)),onpointerdown:e=>e.preventDefault(),onclick:()=>tap(i)},W[i].w)));
+        ...st.f.map((k,j)=>ask(j)?el('button',{class:'gband ask',style:`--d:${j}`,'aria-label':'Reveal what unites the last four words',onclick:reveal},el('b',{},'What unites these? Tap to check.'),el('span',{},P.g[k].w.join(', '))):
+          el('div',{class:'gband g'+k+(mine(k)?'':' rev')+(fresh===k?' in':''),style:`--d:${j}`},el('b',{},P.g[k].n),el('span',{},P.g[k].w.join(', ')))),
+        ...st.o.filter(i=>!st.f.includes(W[i].k)).map(i=>el('button',{class:'gt'+(sel.includes(i)?' on':''),style:`--n:${Math.max(5,W[i].w.length)}`,'aria-pressed':String(sel.includes(i)),onpointerdown:e=>e.preventDefault(),onclick:()=>tap(i)},el('span',{},W[i].w))));
+      fit();
       lives.replaceChildren('Chances',el('span',{class:'pips'},[0,1,2,3].map(i=>el('i',{class:i<4-st.miss?'on':''}))));
       const hs=st.h.filter(k=>!st.f.includes(k));hintLine.textContent=st.done?'':hs.length?'Hint: one group is “'+hs.map(k=>P.g[k].n).join('” and another is “')+'”.':'';
       bSub.disabled=!!st.done||sel.length!==4;bClr.disabled=!!st.done||!sel.length;bShuf.disabled=!!st.done}
     function tap(i){if(st.done||busy)return;const j=sel.indexOf(i);if(j>=0)sel.splice(j,1);else if(sel.length<4)sel.push(i);else return toast('Four at a time. Drop one first.');paint()}
     function shuffle(){if(st.done)return;for(let j=15;j>0;j--){const k=Math.floor(Math.random()*(j+1));[st.o[j],st.o[k]]=[st.o[k],st.o[j]]}save();paint()}
-    function end(won){st.n=st.f.length;st.done=won?'won':'lost';[0,1,2,3].forEach(k=>{if(!st.f.includes(k))st.f.push(k)});sel=[];record('group-think',won,String(st.miss));save();paint();if(won)board.classList.add('won')}
+    function end(won){st.n=st.f.length;st.done=won?'won':'lost';[0,1,2,3].forEach(k=>{if(!st.f.includes(k))st.f.push(k)});sel=[];record('group-think',won,String(st.miss));save();paint();api.refresh()}
     function submit(){if(st.done||busy||sel.length!==4)return;
       const key=[...sel].sort((a,b)=>a-b).join(),ks=sel.map(i=>W[i].k),cnt=[0,1,2,3].map(k=>ks.filter(x=>x===k).length),top=Math.max(...cnt);
       if(st.tried.includes(key))return toast('You already tried those four.');
       st.tried.push(key);st.log.push(ks);
       if(top===4){const k=ks[0];st.f.push(k);sel=[];
         if(st.f.length===3){const last=[0,1,2,3].find(x=>!st.f.includes(x));st.f.push(last);st.log.push([last,last,last,last])}
-        if(st.f.length===4){end(true);return api.finish(result())}
+        if(st.f.length===4){end(true);return toast('Three found. Now, what unites the last four?',3200)}
         save();paint(k);return toast(['Yes.','That is one.','Tidy.'][st.f.length-1]||'Yes.')}
       st.miss++;save();busy=true;board.classList.add('shake');toast(st.miss>=4?'Out of chances.':top===3?'One away.':'Not a group.');
       setTimeout(()=>{busy=false;board.classList.remove('shake');if(st.miss>=4){end(false);api.finish(result())}else paint()},reduce?0:420);paint()}
@@ -721,10 +733,10 @@ const group={id:'group-think',name:'Group Think',blurb:'Sixteen words, four grou
       const k=[0,1,2,3].find(k=>!st.f.includes(k)&&!st.h.includes(k));if(k==null)return toast('Nothing left to hint at.');
       st.h.push(k);save();paint();toast('One group: '+P.g[k].n+'.',2600)}
     function result(){const won=st.done==='won',hn=st.h.length;return{won,head:won?['Flawless.','Sharp.','Sorted.','By a thread.'][st.miss]:'Scattered.',
-      sub:won?`Four groups, ${st.miss?plural(st.miss,'mistake'):'no mistakes'}${hn?', '+plural(hn,'hint'):''}.`:`${st.n} of 4 groups found. The dashed ones got away.`,
+      sub:won?`${st.rv?'The last group: '+P.g[st.f[3]].n+'. ':''}Four groups, ${st.miss?plural(st.miss,'mistake'):'no mistakes'}${hn?', '+plural(hn,'hint'):''}.`:`${st.n} of 4 groups found. The dashed ones got away.`,
       share:`Heavy Mental · Group Think No. ${num(TODAY)}${hn?' (+'+plural(hn,'hint')+')':''}\n`+st.log.map(r=>r.map(k=>GSQ[k]).join('')).join('\n')}}
     paint();
-    return{hint,result,giveUp(){if(st.done)return;end(false)}}}};
+    return{hint,result,giveUp(){if(st.done)return;end(false)},destroy:()=>removeEventListener('resize',fit)}}};
 
 const GAMES=[fiver,hive,loose,square,group,mid];
 /*DEBUG*/

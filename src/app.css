@@ -270,6 +270,7 @@ p,h1,h2,h3{margin:0}
 
 /* Group Think */
 .gboard{width:min(100cqw,460px);height:min(100cqh,330px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:7px;user-select:none;-webkit-user-select:none}
+.gt>span,.gband>b,.gband>span{display:inline-block;white-space:nowrap;max-width:none}
 .gt{border-radius:8px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:clamp(9.5px,calc(29cqw / var(--n)),15px);letter-spacing:.02em;text-transform:uppercase;line-height:1.1;padding:0 2px;min-width:0;overflow:hidden;transition:background .12s,color .12s,transform .12s}
 .gt:active{transform:scale(.97)}
 .gt.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -278,6 +279,8 @@ p,h1,h2,h3{margin:0}
 .gband b{font:400 clamp(17px,5.2cqw,21px)/1.05 var(--display)}
 .gband span{font-size:clamp(10.5px,3.1cqw,12.5px);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
 .g0{background:var(--g0)}.g1{background:var(--g1)}.g2{background:var(--g2)}.g3{background:var(--g3)}
+.gband.ask{background:var(--surface);border:1.5px dashed var(--ink);width:100%;cursor:pointer}
+.gband.ask b{font-style:italic}
 .gband.rev{background:none;border:1.5px dashed var(--muted);color:var(--muted)}
 .gband.in{animation:pop .3s ease}
 .gboard.won .gband{animation:rise .55s ease calc(var(--d)*110ms) both}
