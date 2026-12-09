@@ -15,7 +15,7 @@ assert len(st)%3==0 and all(st[i]['c']==st[i+1]['c']==st[i+2]['c'] for i in rang
 for b in st: assert sorted(c for w,pth in b['w'] for c in pth)==list(range(48)) and b['w'][0][0]==b['s']
 gt=json.loads(rd(D,'groups_bank.json'))
 for p in gt: assert len(p['g'])==4 and len({w for q in p['g'] for w in q['w']})==16,p
-DATA={'gt':gt,'five':' '.join(five),'bee':json.loads(rd(D,'bee_bank.json')),'lb':json.loads(rd(D,'lb_bank.json')),'st':st,'xw':xw}
+DATA={'logo':json.loads(rd(D,'logo.json')),'gt':gt,'five':' '.join(five),'bee':json.loads(rd(D,'bee_bank.json')),'lb':json.loads(rd(D,'lb_bank.json')),'st':st,'xw':xw}
 js=rd(H,'app.js').replace('/*DATA*/null',json.dumps(DATA,separators=(',',':'),ensure_ascii=False))
 out=os.path.join(R,'docs','index.html')
 if '--debug' in sys.argv:

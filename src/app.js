@@ -465,7 +465,7 @@ function aboutSheet(){sheet('About',el('div',{class:'prose'},
   el('p',{},'Fiver, Hive Mind and Square Deal draw from banks that take a year or more to repeat. Middleweight, Loose Ends and Group Think get new hand-checked puzzles each week; when a week has none, they fall back on a bank of 28 crosswords, 108 boards and 30 word grids.'),
   el('p',{},'The word lists are kept work-safe: nothing crude, explicit or insulting is used as an answer, and the worst of it is not accepted at all.'),
   el('p',{},'Progress and statistics are stored in this browser only.'),
-  el('p',{class:'fine'},'These are original takes on familiar word-puzzle formats and are not affiliated with any newspaper.')))}
+  el('p',{class:'fine'},'These are original takes on familiar word-puzzle formats and are not affiliated with any newspaper. Masthead lettering: Pastor of Muppets, a freeware font by Ray Larabie.')))}
 
 /* ---------- hub and routing ---------- */
 const QUIPS=['Six small puzzles. No coins, no lives, no confetti cannon.','Exercise for the part of you that owns a dictionary.','Your brain called. It would like a word.','Think of it as stretching, but for vocabulary.','No ads, no loot boxes. Just letters behaving badly.','A daily argument with the alphabet.','Cheaper than a subscription. Harder to brag about.'];
@@ -476,7 +476,7 @@ function hub(){document.title='Heavy Mental';
   const tick=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.round((m-n)/1000));next.textContent=`New puzzles in ${s/3600|0}:${String((s/60|0)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};tick();
   cur.iv=setInterval(tick,1000);
   app.replaceChildren(el('div',{class:'hub'},
-    el('header',{class:'mast'+(allDone?' all':'')},el('h1',{class:'mark'},'Heavy Mental'),allDone&&swash('swash'),el('p',{class:'dateline'},`${date} · No. ${num(TODAY)}`),
+    el('header',{class:'mast'+(allDone?' all':'')},el('h1',{class:'mark'},svg('svg',{viewBox:D.logo.vb,role:'img','aria-label':'Heavy Mental'},svg('title',{},document.createTextNode('Heavy Mental')),svg('path',{d:D.logo.d}))),allDone&&swash('swash'),el('p',{class:'dateline'},`${date} · No. ${num(TODAY)}`),
       el('p',{class:'tag'},allDone?'Six for six. Close the tab and go outside.':played===GAMES.length?'All six played. The alphabet won a few.':QUIPS[((TODAY%QUIPS.length)+QUIPS.length)%QUIPS.length])),
     el('nav',{class:'games','aria-label':'Games'},GAMES.map((g,i)=>{const s=sts[i];return el('a',{class:'row '+s.s,href:'#'+g.id},
       svg('svg',{class:'seal',viewBox:'0 0 24 24','aria-hidden':'true'},svg('circle',{cx:12,cy:12,r:10}),s.s==='done'&&svg('path',{d:'M7.5 12.5l3 3 6-6.5'}),s.s==='lost'&&svg('path',{d:'M8 12h8'})),
