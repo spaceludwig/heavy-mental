@@ -7,7 +7,7 @@
   --cell:#fbfbf8; --block:#14161c; --rule:#14161c;
   --g0:#ecd58f; --g1:#b7d8b0; --g2:#b6c1f6; --g3:#dbb6e4;
   /* Fiver alone uses the familiar green and yellow; the color-blind palette swaps them for the accent pair. */
-  --hit:#2e8546; --on-hit:#ffffff; --near:#fdcb58; --on-near:#14161c;
+  --hit:#2e8546; --on-hit:#ffffff; --near:#e3bd2b; --on-near:#14161c;
   --display:'Instrument Serif',Georgia,'Times New Roman',serif;
   --body:'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --mark:'Grenze Gotisch','Old English Text MT','Instrument Serif',Georgia,serif;
