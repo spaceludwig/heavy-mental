@@ -10,7 +10,6 @@
   --hit:#2e8546; --on-hit:#ffffff; --near:#e3bd2b; --on-near:#14161c;
   --display:'Instrument Serif',Georgia,'Times New Roman',serif;
   --body:'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --mark:'Grenze Gotisch','Old English Text MT','Instrument Serif',Georgia,serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
@@ -48,7 +47,9 @@ p,h1,h2,h3{margin:0}
 /* hub */
 .hub{flex:1;overflow:auto;padding:30px 20px 22px;display:flex;flex-direction:column;gap:26px}
 .mast{display:flex;flex-direction:column;gap:4px}
-.mark{font:800 clamp(46px,14.5vw,70px)/.95 var(--mark);letter-spacing:.005em}
+.mark{margin:0;line-height:0}
+.mark svg{display:block;width:min(100%,clamp(220px,65vw,320px));height:auto;overflow:visible}
+.mark path{fill:var(--ink)}
 .swash{display:block;width:min(240px,64%);height:14px;color:var(--accent)}
 .swash path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .mast.all .swash path,.fresh .vswash path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s .25s ease forwards}
