@@ -70,9 +70,9 @@ const fiver={id:'fiver',name:'Fiver',blurb:'Five letters, six guesses, zero merc
   status(){const s=G('fiver');if(s.done)return s.done==='won'?{s:'done',t:`Solved in ${s.g.length}`}:{s:'lost',t:'Missed'};return s.g&&s.g.length?{s:'going',t:`${s.g.length} of 6 used`}:{s:'new',t:''}},
   rules:()=>el('div',{class:'prose'},
     el('p',{},'Guess the five-letter word in six tries. Each guess has to be a real word, which rules out most of what you were about to type.'),
-    el('p',{},el('span',{class:'sw c'}),'Right letter, right spot.'),
-    el('p',{},el('span',{class:'sw p'}),'Right letter, wrong spot.'),
-    el('p',{},el('span',{class:'sw a'}),'Not in the word. Stop trying it.'),
+    el('p',{},el('span',{class:'sw c'}),'Green: right letter, right spot.'),
+    el('p',{},el('span',{class:'sw p'}),'Yellow: right letter, wrong spot.'),
+    el('p',{},el('span',{class:'sw a'}),'Grey: not in the word. Stop trying it.'),
     el('p',{},'Letters can repeat, because English is like that.'),
     el('p',{},el('b',{},'Hint'),' names a letter the word contains. You get two a day, and the scorecard will tell on you.'),
     el('p',{},el('b',{},'Hard mode'),' (in Settings) makes you actually use what you have learned.')),
@@ -99,7 +99,7 @@ const fiver={id:'fiver',name:'Fiver',blurb:'Five letters, six guesses, zero merc
       const r=st.g.length,guess=w,sc=fscore(guess,ans);st.g.push(guess);w='';busy=true;save();
       tiles[r].forEach((t,i)=>{t.textContent=guess[i].toUpperCase();t.className='tile on';setTimeout(()=>{t.classList.add('flip');setTimeout(()=>{t.className='tile '+sc[i]+' flipin'},reduce?0:160)},reduce?0:i*170)});
       setTimeout(()=>{busy=false;paint();if(guess===ans){st.done='won';record('fiver',true,String(st.g.length));save();grid.children[r].classList.add('wave');api.finish(result())}else if(st.g.length===6){st.done='lost';record('fiver',false);save();api.finish(result())}},reduce?40:5*170+280)}
-    function result(){const won=st.done==='won',n=st.g.length,sq=S.settings.cb?{c:'🟧',p:'🟦',a:'⬜'}:{c:'🟦',p:'🟨',a:'⬜'},hn=st.h.length;
+    function result(){const won=st.done==='won',n=st.g.length,sq=S.settings.cb?{c:'🟧',p:'🟦',a:'⬜'}:{c:'🟩',p:'🟨',a:'⬜'},hn=st.h.length;
       return{won,head:won?['Suspicious.','Showoff.','Clean.','Solid.','Fine. Good, even.','By a hair.'][n-1]:'Not today.',
         sub:won?`${ans.toUpperCase()} in ${n} of 6${hn?', with '+plural(hn,'hint'):''}.`:`The word was ${ans.toUpperCase()}. Tomorrow's will be kinder. Probably.`,
         share:`Heavy Mental · Fiver No. ${num(TODAY)} · ${won?n:'X'}/6${S.settings.hard?'*':''}${hn?' (+'+plural(hn,'hint')+')':''}\n`+st.g.map(g=>fscore(g,ans).map(x=>sq[x]).join('')).join('\n')}}
@@ -456,7 +456,7 @@ function moreSheet(g){const inst=cur.inst,over=g.isOver();
 function settingsSheet(){const seg=el('div',{class:'seg',role:'group','aria-label':'Theme'},['auto','light','dark'].map(t=>el('button',{'aria-pressed':String(S.settings.theme===t),onclick:e=>{S.settings.theme=t;save();applySettings();[...seg.children].forEach(b=>b.setAttribute('aria-pressed',String(b===e.currentTarget)))}},t[0].toUpperCase()+t.slice(1))));
   sheet('Settings',el('div',{class:'prose'},
     el('div',{},el('p',{class:'fine'},'Theme'),seg),
-    el('div',{class:'opt'},el('span',{},'Color-blind palette',el('small',{},'Orange and blue instead of blue and ochre.')),toggle(S.settings.cb,v=>{S.settings.cb=v;save();applySettings()},'Color-blind palette')),
+    el('div',{class:'opt'},el('span',{},'Color-blind palette',el('small',{},'Orange and blue throughout, in place of Fiver’s green and yellow too.')),toggle(S.settings.cb,v=>{S.settings.cb=v;save();applySettings()},'Color-blind palette')),
     el('div',{class:'opt'},el('span',{},'Fiver hard mode',el('small',{},'Revealed letters must be used in later guesses.')),toggle(S.settings.hard,v=>{const f=G('fiver');if(v&&f.g&&f.g.length&&!f.done){toast('Hard mode can only be switched on before your first guess.');return false}S.settings.hard=v;save()},'Fiver hard mode')),
     el('div',{class:'menu'},armBtn('Reset all statistics','Really erase every streak? Tap again.',()=>{S.stats={};save();closeSheet();toast('Statistics erased. A fresh start.');if(!cur.g)hub()}))))}
 function aboutSheet(){sheet('About',el('div',{class:'prose'},
