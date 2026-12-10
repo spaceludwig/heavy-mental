@@ -24,7 +24,7 @@ function pick(bank,day,salt){const n=bank.length,cyc=Math.floor(day/n),i=((day%n
    A dated entry replaces that day's draw from the rotation. Weeks run Friday to Thursday from 18 Dec 2026. */
 const BATCH0=EPOCH+15,BX={xw:{},st:{},gt:{}},bSeen={};
 const weekOf=d=>BATCH0+7*Math.floor((d-BATCH0)/7);
-const okXw=x=>x&&x.d&&x.t&&x.c&&Array.isArray(x.g)&&x.g.length===9&&x.g.every(r=>typeof r==='string'&&r.length===9);
+const okXw=x=>x&&x.d&&x.t&&x.c&&Array.isArray(x.g)&&(x.g.length===9||x.g.length===12)&&x.g.every(r=>typeof r==='string'&&r.length===x.g.length);
 const okGt=x=>x&&x.d&&Array.isArray(x.g)&&x.g.length===4&&x.g.every(q=>q&&q.n&&Array.isArray(q.w)&&q.w.length===4);
 const okSt=x=>x&&x.d&&x.c&&x.s&&typeof x.g==='string'&&x.g.length===48&&Array.isArray(x.w)&&x.w.length>2;
 function loadBatches(){const ws=[...new Set([TODAY,TODAY-1].filter(d=>d>=BATCH0).map(weekOf))].filter(w=>!bSeen[w]);
@@ -299,7 +299,7 @@ const square={id:'square-deal',name:'Square Deal',blurb:'Twelve letters on a box
     return{key,hint,result,giveUp(){st.over=true;st.cur='';record('square-deal',false);save();paint()}}}};
 
 /* ---------- 5. Middleweight ---------- */
-function xw(p){const N=9,sol=p.g.join(''),nums={},ents=[],of=Array.from({length:81},()=>({}));let n=0;
+function xw(p){const N=p.g.length,sol=p.g.join(''),nums={},ents=[],of=Array.from({length:N*N},()=>({}));let n=0;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const i=r*N+c;if(sol[i]==='#')continue;
     const sa=(c===0||sol[i-1]==='#')&&c<N-1&&sol[i+1]!=='#',sd=(r===0||sol[i-N]==='#')&&r<N-1&&sol[i+N]!=='#';
     if(sa||sd)nums[i]=++n;
@@ -307,7 +307,7 @@ function xw(p){const N=9,sol=p.g.join(''),nums={},ents=[],of=Array.from({length:
     if(sd){const cells=[];for(let y=r;y<N&&sol[y*N+c]!=='#';y++)cells.push(y*N+c);ents.push({n,dir:'d',cells})}}
   ents.sort((a,b)=>a.dir===b.dir?a.n-b.n:a.dir<b.dir?-1:1);
   ents.forEach((e,k)=>{e.word=e.cells.map(i=>sol[i]).join('');e.clue=p.c[e.word];e.cells.forEach(i=>of[i][e.dir]=k)});
-  return{t:p.t,sol,nums,ents,of}}
+  return{t:p.t,N,sol,nums,ents,of}}
 const mid={id:'middleweight',name:'Middleweight',blurb:'A 9×9 crossword. Bigger than a mini, kinder than a Sunday.',hintLabel:'Assist',
   isOver:()=>!!G('mid').done,
   status(){const s=G('mid');if(s.done==='won')return{s:'done',t:fmt(s.t)};if(s.done)return{s:'lost',t:'Revealed'};const n=s.f?s.f.filter(Boolean).length:0;return n?{s:'going',t:fmt(s.t||0)}:{s:'new',t:''}},
@@ -316,15 +316,15 @@ const mid={id:'middleweight',name:'Middleweight',blurb:'A 9×9 crossword. Bigger
     el('p',{},'Tap a square to select it. Tap it again to switch between across and down. The arrows on the clue bar step through the clues, and tapping the clue flips direction.'),
     el('p',{},el('b',{},'Assist'),' can check or reveal a square, a word, or the whole thing, and turn on autocheck. The scorecard will note that you asked.'),
     el('p',{},'Tap the timer to pause. It does not pause for self-doubt.')),
-  answers(d){const p=midPick(d);return el('div',{class:'prose'},el('p',{},'“'+p.t+'”'),el('div',{class:'xgrid mini'},[...p.g.join('')].map(ch=>el('div',{class:'xc'+(ch==='#'?' blk':'')},ch==='#'?'':ch))))},
+  answers(d){const p=midPick(d);return el('div',{class:'prose'},el('p',{},'“'+p.t+'”'),el('div',{class:'xgrid mini',style:`--n:${p.g.length}`},[...p.g.join('')].map(ch=>el('div',{class:'xc'+(ch==='#'?' blk':'')},ch==='#'?'':ch))))},
   dist:{order:['Clean','With help'],label:'Solves'},
   extraStats(){const s=stat('middleweight');return s.tn?`Best time ${fmt(s.best)}. Average ${fmt(Math.round(s.tsum/s.tn))}.`:''},
   mount(stage,api){
-    const P=xw(midPick(TODAY)),st=G('mid');st.f=st.f||Array(81).fill('');st.m=st.m||Array(81).fill(0);st.t=st.t||0;
+    const P=xw(midPick(TODAY)),N=P.N,NN=N*N,st=G('mid');if(!st.f||st.f.length!==NN){st.f=Array(NN).fill('');st.m=Array(NN).fill(0)}st.t=st.t||0;
     let pos=P.ents[0].cells.find(i=>!st.f[i])??P.ents[0].cells[0],dir='a',paused=false,warned=false;
-    const all=[...Array(81).keys()].filter(i=>P.sol[i]!=='#'),cells=[];
-    const grid=el('div',{class:'xgrid'+(st.done==='won'?'':'')});
-    for(let i=0;i<81;i++){const blk=P.sol[i]==='#',c=el(blk?'div':'button',{class:'xc'+(blk?' blk':''),style:`--d:${(i/9|0)+i%9}`,onpointerdown:e=>e.preventDefault()});
+    const all=[...Array(NN).keys()].filter(i=>P.sol[i]!=='#'),cells=[];
+    const grid=el('div',{class:'xgrid',style:`--n:${N}`});
+    for(let i=0;i<NN;i++){const blk=P.sol[i]==='#',c=el(blk?'div':'button',{class:'xc'+(blk?' blk':''),style:`--d:${(i/N|0)+i%N}`,onpointerdown:e=>e.preventDefault()});
       if(!blk){c.append(el('i',{},P.nums[i]?String(P.nums[i]):''),el('span'));c.addEventListener('click',()=>{if(paused)return togglePause();if(st.done)return;if(i===pos)dir=dir==='a'?'d':'a';else pos=i;paint()})}
       cells.push(c);grid.append(c)}
     const timeBtn=el('button',{class:'xtime',onclick:togglePause,'aria-label':'Pause or resume the timer'});
@@ -341,8 +341,8 @@ const mid={id:'middleweight',name:'Middleweight',blurb:'A 9×9 crossword. Bigger
       if(k==='Enter')return step(1);
       if(k===' '){dir=dir==='a'?'d':'a';return paint()}
       if(k==='Backspace'){if(st.f[pos]&&!locked(pos)){st.f[pos]='';st.m[pos]=0}else{const e=ent(),j=e.cells.indexOf(pos);if(j>0){pos=e.cells[j-1];if(!locked(pos)){st.f[pos]='';st.m[pos]=0}}}save();return paint()}
-      if(k.startsWith('Arrow')){const ax=k==='ArrowLeft'||k==='ArrowRight'?'a':'d',dl={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[k];if(ax!==dir){dir=ax;return paint()}
-        let j=pos;for(;;){const r=j/9|0;j+=dl;if(j<0||j>80||(ax==='a'&&(j/9|0)!==r))break;if(P.sol[j]!=='#'){pos=j;break}}return paint()}
+      if(k.startsWith('Arrow')){const ax=k==='ArrowLeft'||k==='ArrowRight'?'a':'d',dl={ArrowLeft:-1,ArrowRight:1,ArrowUp:-N,ArrowDown:N}[k];if(ax!==dir){dir=ax;return paint()}
+        let j=pos;for(;;){const r=j/N|0;j+=dl;if(j<0||j>=NN||(ax==='a'&&(j/N|0)!==r))break;if(P.sol[j]!=='#'){pos=j;break}}return paint()}
       if(!/^[a-z]$/.test(k))return;
       if(!locked(pos)){st.f[pos]=k;st.m[pos]=st.auto?(k===P.sol[pos]?3:1):0}
       const e=ent(),j=e.cells.indexOf(pos),after=e.cells.slice(j+1).find(i=>!st.f[i]),before=e.cells.find(i=>!st.f[i]);
