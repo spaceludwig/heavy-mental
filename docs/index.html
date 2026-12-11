@@ -624,6 +624,7 @@ const mid={id:'middleweight',name:'Middleweight',blurb:'A themed crossword. 9×9
     el('p',{},'A crossword with a title that winks at a couple of the answers. It is 9×9 most days and 12×12 on Fridays.'),
     el('p',{},'Mondays are gentle. The clues get sneakier each day through Thursday, and Friday is the big one.'),
     el('p',{},'Tap a square to select it. Tap it again to switch between across and down. The arrows on the clue bar step through the clues, and tapping the clue flips direction.'),
+    el('p',{},'Typing moves along the highlighted word, writing over anything already there, and stops at its last square. ',el('b',{},'Next'),' takes you to the next clue.'),
     el('p',{},el('b',{},'Assist'),' can check or reveal a square, a word, or the whole thing, and turn on autocheck. The scorecard will note that you asked.'),
     el('p',{},'Tap the timer to pause. It does not pause for self-doubt.')),
   answers(d){const p=midPick(d);return el('div',{class:'prose'},el('p',{},'“'+p.t+'”'),el('div',{class:'xgrid mini',style:`--n:${p.g.length}`},[...p.g.join('')].map(ch=>el('div',{class:'xc'+(ch==='#'?' blk':'')},ch==='#'?'':ch))))},
@@ -655,8 +656,10 @@ const mid={id:'middleweight',name:'Middleweight',blurb:'A themed crossword. 9×9
         let j=pos;for(;;){const r=j/N|0;j+=dl;if(j<0||j>=NN||(ax==='a'&&(j/N|0)!==r))break;if(P.sol[j]!=='#'){pos=j;break}}return paint()}
       if(!/^[a-z]$/.test(k))return;
       if(!locked(pos)){st.f[pos]=k;st.m[pos]=st.auto?(k===P.sol[pos]?3:1):0}
-      const e=ent(),j=e.cells.indexOf(pos),after=e.cells.slice(j+1).find(i=>!st.f[i]),before=e.cells.find(i=>!st.f[i]);
-      if(after!=null)pos=after;else if(before!=null)pos=before;else if(all.some(i=>!st.f[i]))step(1,true);else if(j<e.cells.length-1)pos=e.cells[j+1];
+      /* Typing stays inside the highlighted word: on to its next square, filled or not (only locked squares
+         are skipped), and it stops at the end. It never hops to another word; Next does that. */
+      const e=ent(),j=e.cells.indexOf(pos),nx=e.cells.slice(j+1).find(i=>!locked(i));
+      if(nx!=null)pos=nx;
       save();paint();checkDone()}
     function checkDone(){if(st.done)return;if(all.some(i=>!st.f[i])){warned=false;return}
       if(all.every(i=>st.f[i]===P.sol[i])){st.done=st.revAll?'rev':'won';const s=stat('middleweight');
