@@ -6,12 +6,23 @@ change a week that is already on `main`.
 
 One run produces:
 
-- seven Middleweight crosswords (9×9, a title, two theme entries, about 30 clues each)
+- seven Middleweight crosswords: Friday's is 12×12 (about 50 clues), the other six are 9×9 (about 30 clues);
+  each has a title and two theme entries, and the clues get harder from Monday to Thursday
 - three Loose Ends boards (a theme title, a through-line, 6 to 9 theme words)
+- seven Group Think grids (sixteen words that sort into four groups of four)
 
 for one Friday-to-Thursday week, in `docs/puzzles/<friday>.json`.
 
 Work from the repository root. Scratch files go in `work/` (ignored by git).
+
+## Work-safe, always
+
+Every game has to be fit for a work screen. No answer, grid entry, theme word, clue, title or category may
+be crude, sexually explicit, a slur, an insult aimed at a group, or about illicit drugs, and no clue should
+lean on a double meaning that is. `tools/worksafe.py` holds the word patterns; the grid filler will not use
+those words, `boards.py` refuses them, and `batch.py check` reports any as an `ERROR`. The patterns cannot
+catch everything, so read with that in mind: if a word or clue would make someone wince in a meeting,
+replace it.
 
 ## 1. Pick the week
 
@@ -20,7 +31,7 @@ Weeks start on Fridays, counted from 2026-12-18. The target is the earliest such
 - at least five days after today (the owner needs time to review), and
 - not already in `docs/puzzles/` on `main`.
 
-`python3 tools/batch.py used` lists the weeks on file and every title and theme already taken.
+`python3 tools/batch.py used` lists the weeks on file and every title, theme and Group Think category already taken.
 
 Then look at open pull requests (the `gh pr` commands do not work in these sessions; use the REST form):
 
@@ -34,9 +45,12 @@ gh api "repos/spaceludwig/heavy-mental/pulls?state=open" --jq '.[] | "\(.number)
 
 ## 2. Seven crosswords
 
+Friday's crossword is the big one, 12×12. Saturday to Thursday are 9×9.
+
 For each: invent a **title** and **two theme entries** it winks at.
 
-- The two entries must be the same length, 5 to 7 letters, common words, no plurals of convenience.
+- The two entries must be the same length, common words, no plurals of convenience: 5 to 7 letters for a
+  9×9, 6 to 8 letters for Friday's 12×12.
 - The title is a short pun or familiar phrase with a second meaning: "Shop Talk" (CHISEL, ROUTER),
   "Time Out" (MINUTE, SECOND), "Word Nerd" (ANAGRAM, PANGRAM), "Northern Exposure" (HOCKEY, MITTEN).
 - Never reuse a title. Vary the subjects across the week: no two puzzles from the same world.
@@ -46,9 +60,15 @@ Fill each grid:
 
 ```
 python3 tools/xw_fill.py "Green Thumb" trowel sprout --seed 1
+python3 tools/xw_fill.py "Out of Office" vacation sunblock --size 12 --seed 1     # Friday
 ```
 
-It takes about 70 seconds and prints the grid, its entries, and the entries it is least sure of.
+A 9×9 takes about 70 seconds and a 12×12 about 150. Each run prints the grid, its entries, and the entries
+it is least sure of. Run no more than two fills at once; they share the machine and get worse if crowded.
+
+The filler only uses words graded 2 or 3 in `tools/data/grades.txt` (3 = everyday, 2 = known to most
+well-read adults, 1 = obscure, 0 = never). If a word it used should not be there, lower its grade in that
+file as well as banning it; if a good word is missing, raise it.
 Read **every** entry, not only the flagged ones. Reject the fill if it contains:
 
 - words a well-read adult would not know (ACARI, GUTTA, FOLIA, HORST, LONGE were all rejected before)
@@ -82,8 +102,36 @@ Rules that are not negotiable:
 - Under 95 characters. Most should be under 50.
 - Use plain straight quotes for quoted speech.
 
-Aim for wit in at least half the clues of every puzzle, and give the two theme entries the best lines.
-A straight definition is fine for a dull short word, but never three in a row.
+Aim for a joke or a twist in about two thirds of the clues of every puzzle, and in nearly all of Friday's.
+Give the two theme entries the best lines. A straight definition is fine for a dull short word, but never
+three in a row. Funny and hard are different dials: a clue can be both, and on the later days it should be.
+
+### The weekly ramp
+
+The owner found a week of same-strength puzzles too easy. Difficulty now climbs through the week, and it
+comes from the clues, not from obscure answers: every entry stays a word the solver knows.
+
+| Day | Level | What the clues do |
+|---|---|---|
+| Friday (12×12) | medium | The showpiece and the funniest. Most clues give one clear way in; a few misdirect. |
+| Saturday, Sunday | medium | As Friday, at 9×9. |
+| Monday | gentle | Definition with a wink. Two ways in ("X, or Y") and fill-in-the-blanks are welcome. |
+| Tuesday | a step up | Mostly one way in. Fewer fill-in-the-blanks. |
+| Wednesday | tricky | Misdirection on at least half the clues: the surface points somewhere else. No "X, or Y". |
+| Thursday | hard | Nearly every clue needs a second thought. Short, sly, ambiguous in part of speech; question-mark wordplay allowed. No fill-in-the-blanks. Still strictly accurate and fair. |
+
+The same answer at three levels:
+
+| Answer | Monday | Wednesday | Thursday |
+|---|---|---|---|
+| TAR | Road-surfacing goo, or an old sailor | It keeps the road together | Pitch |
+| ORE | Rock with prospects | Mine, all mine | It's refined at great expense |
+| ERA | Stretch of history with a name | Time that only gets named once it's over | Long time |
+| NAG | Remind, then remind again | Horse past its prime | Ride |
+| BEDS | Where flowers and teenagers stay till noon | They get made and then lied in | Garden plots |
+
+A hard clue is one the solver kicks themselves over, never one they could not have known. If the only way
+to solve it is to already know a fact, it is trivia, not difficulty; rewrite it.
 
 | Flat (rewrite it) | Better |
 |---|---|
@@ -116,20 +164,51 @@ Write `work/themes.json`:
 python3 tools/boards.py work/themes.json work/boards.json
 ```
 
-## 5. Assemble and check
+## 5. Seven Group Think grids
+
+Write `work/groups.json`: a list of seven puzzles, Friday first, each with four groups ordered from plain
+to sneaky.
+
+```
+[{"g": [{"n": "Organs", "w": ["LIVER","HEART","LUNG","SPLEEN"]},
+        {"n": "Beans", "w": ["KIDNEY","PINTO","BLACK","LIMA"]},
+        {"n": "Shades of blue", "w": ["NAVY","ROYAL","BABY","POWDER"]},
+        {"n": "___ shower", "w": ["BRIDAL","METEOR","APRIL","COLD"]}]}]
+```
+
+What makes one good:
+
+- **Fakeouts are the point.** At least three words in every grid should look at home in a second group
+  (KIDNEY with the organs, NAVY with the beans, BABY with the showers). A grid with no overlaps is a
+  sorting exercise; rewrite it.
+- **Exactly one solution.** For each group, list every one of the sixteen words that could belong to it.
+  At least one group must have exactly four candidates, and working outward from it must force every other
+  word into a single home. If two different sortings both work, change a word.
+- **Order the groups plain to sneaky.** The first is a straight category. The last is usually wordplay:
+  a missing word (`___ shower`, `Super___`), homophones, anagrams, hidden words, palindromes, words with
+  two pronunciations. Aim for one wordplay group in most grids, never four straight categories all week.
+- The category name is shown only after the group is found, so make it short and exact. Once revealed it
+  should feel obvious and fair, never a stretch.
+- Words are single words of 2 to 10 capital letters, common enough that nobody loses for not knowing one.
+  Fictional characters and place names are fine; no real living people, no brand trivia.
+- Never reuse a category from the list `batch.py used` prints, and vary the subjects across the week and
+  against this week's crosswords and boards.
+
+## 6. Assemble and check
 
 ```
 python3 tools/batch.py assemble --start <friday> --xw work/xw/a.json work/xw/b.json ... \
-    --clues work/clues.txt --boards work/boards.json
+    --clues work/clues.txt --boards work/boards.json --groups work/groups.json
 ```
 
-The crosswords run in the order given, Friday first. Put the gentlest grid on Monday and the two you are
-proudest of on Friday and Saturday. Fix every `ERROR`. Read every `warning` and fix the ones that are real.
+The crosswords run in the order given, Friday first, so the first file is the 12×12. Put the grid with the
+plainest vocabulary on Monday and write each day's clues to its level on the ramp. Fix every `ERROR`. Read every `warning` and fix the ones that are real.
 
 Then read the whole batch once more as the solver would, clue by clue against its answer, and rewrite
-anything inaccurate, flat, or repeated.
+anything inaccurate, flat, or repeated. Solve each Group Think grid from the sixteen words alone and confirm
+there is only one way through.
 
-## 6. Open the pull request
+## 7. Open the pull request
 
 ```
 git checkout -b batch/<friday>
@@ -147,19 +226,22 @@ one in a tap: `https://github.com/spaceludwig/heavy-mental/compare/main...batch/
 The pull request must contain only that week's puzzle file and, if you added to it, the ban list.
 Do not touch `src/`, `docs/index.html`, or any other week.
 
-## 7. Report
+## 8. Report
 
-End with a short message for the owner: the link to the pull request, the seven titles, and an honest
-note naming the clues or grids you think are weakest. Do not describe the batch as better than it is.
+End with a short message for the owner: the link to the pull request, the seven titles, the board themes,
+and an honest note naming the clues, grids or Group Think puzzles you think are weakest. Do not describe the batch as better than it is.
 
 ## When the owner asks for changes
 
-Edit the clue text in `docs/puzzles/<friday>.json` on the batch branch, run
+Edit the clue text (or a Group Think word or category) in `docs/puzzles/<friday>.json` on the batch branch, run
 `python3 tools/batch.py check docs/puzzles/<friday>.json`, commit and push. The pull request updates itself.
 To replace a whole grid, refill it, re-run `assemble`, and push. Still never merge.
 
 ## Other upkeep
 
+- `python3 tools/worksafe.py scan` checks every bank, every batch and the dictionary for words that are not
+  work-safe. Run it after any change to a bank or to `docs/words.csv`; `worksafe.py apply` re-filters the
+  dictionary after the patterns change.
 - `python3 src/build.py` rebuilds `docs/index.html` after any change in `src/`. Page changes go in their
   own pull request, never in a batch.
 - Square Deal (368 squares) and Hive Mind (346 hives) simply reshuffle when their banks run out, in about a

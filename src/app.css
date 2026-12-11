@@ -5,9 +5,11 @@
   --accent:#2534c7; --on-accent:#ffffff; --soft:#dde1f7;
   --gold:#a8750a; --gold-soft:#f0e2ba; --absent:#8b909c; --on-absent:#ffffff; --bad:#bf3528;
   --cell:#fbfbf8; --block:#14161c; --rule:#14161c;
+  --g0:#ecd58f; --g1:#b7d8b0; --g2:#b6c1f6; --g3:#dbb6e4;
+  /* Fiver alone uses the familiar green and yellow; the color-blind palette swaps them for the accent pair. */
+  --hit:#2e8546; --on-hit:#ffffff; --near:#e3bd2b; --on-near:#14161c;
   --display:'Instrument Serif',Georgia,'Times New Roman',serif;
   --body:'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --mark:'UnifrakturCook','Old English Text MT','Instrument Serif',Georgia,serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
@@ -16,6 +18,7 @@
     --accent:#8996ff; --on-accent:#0d0f13; --soft:#262c56;
     --gold:#e2b550; --gold-soft:#4b3d18; --absent:#444a57; --on-absent:#e9ebf0; --bad:#ff7b6b;
     --cell:#232833; --block:#050608; --rule:#3b414e;
+    --g0:#6a5519; --g1:#2c5134; --g2:#303b8a; --g3:#5b2f68;
     color-scheme:dark;
   }
   :root:not([data-theme="light"])[data-cb="1"]{--accent:#ff8a4c;--soft:#4f2b17;--gold:#6cb6ff;--gold-soft:#17324d}
@@ -25,8 +28,10 @@
   --accent:#8996ff; --on-accent:#0d0f13; --soft:#262c56;
   --gold:#e2b550; --gold-soft:#4b3d18; --absent:#444a57; --on-absent:#e9ebf0; --bad:#ff7b6b;
     --cell:#232833; --block:#050608; --rule:#3b414e;
+    --g0:#6a5519; --g1:#2c5134; --g2:#303b8a; --g3:#5b2f68;
   color-scheme:dark;
 }
+:root[data-cb="1"]{--hit:var(--accent);--on-hit:var(--on-accent);--near:var(--gold);--on-near:var(--on-accent)}
 :root[data-cb="1"]{--accent:#d9480f;--soft:#fbdccb;--gold:#1971c2;--gold-soft:#cfe4f7}
 :root[data-theme="dark"][data-cb="1"]{--accent:#ff8a4c;--soft:#4f2b17;--gold:#6cb6ff;--gold-soft:#17324d}
 
@@ -42,7 +47,9 @@ p,h1,h2,h3{margin:0}
 /* hub */
 .hub{flex:1;overflow:auto;padding:30px 20px 22px;display:flex;flex-direction:column;gap:26px}
 .mast{display:flex;flex-direction:column;gap:4px}
-.mark{font:700 clamp(46px,14.5vw,70px)/.95 var(--mark);letter-spacing:.005em}
+.mark{margin:0;line-height:0}
+.mark svg{display:block;width:min(100%,clamp(220px,65vw,320px));height:auto;overflow:visible}
+.mark path{fill:var(--ink)}
 .swash{display:block;width:min(240px,64%);height:14px;color:var(--accent)}
 .swash path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .mast.all .swash path,.fresh .vswash path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s .25s ease forwards}
@@ -88,8 +95,8 @@ p,h1,h2,h3{margin:0}
 .key{flex:1;max-width:44px;height:46px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-weight:600;font-size:15px;text-transform:uppercase}
 .key.wide{flex:1.7;max-width:74px;font-size:11.5px;letter-spacing:.03em}
 .key:active{transform:translateY(1px);background:var(--line)}
-.key.c{background:var(--accent);color:var(--on-accent);border-color:transparent}
-.key.p{background:var(--gold);color:var(--on-accent);border-color:transparent}
+.key.c{background:var(--hit);color:var(--on-hit);border-color:transparent}
+.key.p{background:var(--near);color:var(--on-near);border-color:transparent}
 .key.a{background:var(--absent);color:var(--on-absent);border-color:transparent}
 
 /* fiver */
@@ -101,14 +108,14 @@ p,h1,h2,h3{margin:0}
 .tile.pop{animation:pop .1s ease}
 .tile.flip{transform:rotateX(90deg);transition:transform .16s ease-in}
 .tile.flipin{animation:flipin .2s ease-out}
-.tile.c{background:var(--accent);color:var(--on-accent);border-color:transparent}
-.tile.p{background:var(--gold);color:var(--on-accent);border-color:transparent}
+.tile.c{background:var(--hit);color:var(--on-hit);border-color:transparent}
+.tile.p{background:var(--near);color:var(--on-near);border-color:transparent}
 .tile.a{background:var(--absent);color:var(--on-absent);border-color:transparent}
 .frow.shake{animation:shake .32s}
 .frow.wave .tile{animation:rise .55s ease both}
 .frow.wave .tile:nth-child(2){animation-delay:.07s}.frow.wave .tile:nth-child(3){animation-delay:.14s}.frow.wave .tile:nth-child(4){animation-delay:.21s}.frow.wave .tile:nth-child(5){animation-delay:.28s}
 .sw{display:inline-block;width:1.15em;height:1.15em;border-radius:2px;vertical-align:-.2em;margin-right:.15em}
-.sw.c{background:var(--accent)}.sw.p{background:var(--gold)}.sw.a{background:var(--absent)}
+.sw.c{background:var(--hit)}.sw.p{background:var(--near)}.sw.a{background:var(--absent)}
 .bigword{font:400 46px/1 var(--display);letter-spacing:.06em}
 
 /* hive mind */
@@ -191,8 +198,8 @@ p,h1,h2,h3{margin:0}
 .xhead{display:flex;align-items:center;gap:12px}
 .xhead b{font:italic 400 23px/1 var(--display);margin-right:auto}
 .xtime{font-variant-numeric:tabular-nums;font-weight:600;font-size:13.5px;padding:6px 11px;border:1px solid var(--line);border-radius:999px}
-.xgrid{width:min(100cqw,100cqh,430px);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);gap:1px;background:var(--rule);border:2px solid var(--rule)}
-.xc{position:relative;background:var(--cell);display:grid;place-items:center;font-weight:600;font-size:clamp(15px,5.6cqmin,23px);text-transform:uppercase;min-width:0;min-height:0}
+.xgrid{width:min(100cqw,100cqh,430px);aspect-ratio:1;display:grid;grid-template-columns:repeat(var(--n,9),1fr);grid-template-rows:repeat(var(--n,9),1fr);gap:1px;background:var(--rule);border:2px solid var(--rule)}
+.xc{position:relative;background:var(--cell);display:grid;place-items:center;font-weight:600;font-size:clamp(12px,calc(50cqmin / var(--n,9)),23px);text-transform:uppercase;min-width:0;min-height:0}
 .xc.blk{background:var(--block)}
 .xc.word{background:var(--soft)}
 .xc.sel{background:var(--accent);color:var(--on-accent)}
@@ -204,7 +211,7 @@ p,h1,h2,h3{margin:0}
 .xgrid.paused .xc span{visibility:hidden}
 .xgrid.won .xc:not(.blk){animation:glow .8s ease calc(var(--d)*45ms) both}
 .xgrid.mini{width:min(100%,290px);font-size:14px}
-.xgrid.mini .xc{font-size:14px}
+.xgrid.mini .xc{font-size:calc(126px / var(--n,9))}
 .xclue{display:flex;align-items:stretch;background:var(--soft);border-radius:8px;min-height:52px}
 .xclue .nav{width:40px;font-size:22px;flex:none}
 .xclue .txt{flex:1;text-align:left;padding:6px 2px;font-size:14.5px;line-height:1.25;display:flex;align-items:center;gap:9px}
@@ -264,3 +271,22 @@ p,h1,h2,h3{margin:0}
 @keyframes pulse{0%,100%{filter:none}45%{filter:brightness(1.18) saturate(1.2)}}
 @keyframes glow{0%,100%{background:var(--cell)}40%{background:var(--soft)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+
+/* Group Think */
+.gboard{width:min(100cqw,460px);height:min(100cqh,330px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:7px;user-select:none;-webkit-user-select:none}
+.gt>span,.gband>b,.gband>span{display:inline-block;white-space:nowrap;max-width:none}
+.gt{border-radius:8px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:clamp(9.5px,calc(29cqw / var(--n)),15px);letter-spacing:.02em;text-transform:uppercase;line-height:1.1;padding:0 2px;min-width:0;overflow:hidden;transition:background .12s,color .12s,transform .12s}
+.gt:active{transform:scale(.97)}
+.gt.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gboard.shake .gt.on{animation:shake .4s}
+.gband{grid-column:1/-1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;padding:2px 8px;min-height:0;overflow:hidden}
+.gband b{font:400 clamp(17px,5.2cqw,21px)/1.05 var(--display)}
+.gband span{font-size:clamp(10.5px,3.1cqw,12.5px);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.g0{background:var(--g0)}.g1{background:var(--g1)}.g2{background:var(--g2)}.g3{background:var(--g3)}
+.gband.ask{background:var(--surface);border:1.5px dashed var(--ink);width:100%;cursor:pointer}
+.gband.ask b{font-style:italic}
+.gband.rev{background:none;border:1.5px dashed var(--muted);color:var(--muted)}
+.gband.in{animation:pop .3s ease}
+.gboard.won .gband{animation:rise .55s ease calc(var(--d)*110ms) both}
+.glives{display:inline-flex;align-items:center}
+.sw.g0,.sw.g1,.sw.g2,.sw.g3{border:1px solid var(--line)}

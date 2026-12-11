@@ -10,11 +10,14 @@ total exactly 48 letters with it. One board is produced per theme.
 import sys, os, json, time, random
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import boardgen as B
+import worksafe as B_safe
 src,dst=sys.argv[1],sys.argv[2]; seed=int(sys.argv[sys.argv.index('--seed')+1]) if '--seed' in sys.argv else 7
 rng=random.Random(seed); out=[]
 for th in json.load(open(src)):
     span=th['s'].upper().replace(' ',''); pool=[w.upper() for w in th['pool']]
     bad=[w for w in pool+[span] if not w.isalpha() or len(w)<4]
+    rude=[w for w in pool+[span] if B_safe.level(w)]+B_safe.text_hits(th['c'])
+    if rude: sys.exit(f'{th["c"]}: not work-safe: {rude}')
     if bad or len(span)<6: sys.exit(f'{th["c"]}: bad words {bad} (letters only, 4+; through-line 6+)')
     subs=B.subsets(span,pool,rng,k=1)
     if not subs: sys.exit(f'{th["c"]}: no subset of the pool totals {48-len(span)} letters; add or swap words')
