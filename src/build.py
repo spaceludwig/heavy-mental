@@ -5,8 +5,8 @@ H=os.path.dirname(os.path.abspath(__file__)); R=os.path.dirname(H); D=os.path.jo
 rd=lambda *p: open(os.path.join(*p),encoding='utf-8').read()
 five=rd(D,'five.txt').split()
 xw=json.loads(rd(D,'xw_bank.json')); st=json.loads(rd(D,'strands_bank.json'))
-N=9
 for p in xw:
+    N=len(p['g']); assert N in (9,12),p['t']
     ws=[]
     for lines in (p['g'],[''.join(p['g'][r][c] for r in range(N)) for c in range(N)]):
         for l in lines: ws+=re.findall(r'[a-z]+',l)

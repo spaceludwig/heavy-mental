@@ -19,6 +19,13 @@ for w in COMMON:
         if L in (4,5,6) and df.get(w,0)==0 and w not in FIVE: s-=1.5
         if L>=5 and w not in BASE: s-=.5
         pool[L][w]=s
+# Hand grades for every 4-8 letter candidate (tools/data/grades.txt): 3 everyday, 2 known to most
+# well-read adults, 1 obscure, 0 never. Only 2s and 3s may fill a grid, and 3s are preferred.
+GRADE={}
+if __import__('os').path.exists('grades.txt'):
+    GRADE={l.split()[0]:int(l.split()[1]) for l in open('grades.txt') if l.strip()}
+    for L in range(4,9):
+        pool[L]={w:(4.0 if GRADE[w]==3 else 3.0) for w in pool[L] if GRADE.get(w,0)>=2}
 PUZ=[
 ("Heavy Mental","brainwave",["genius","wisdom"]),
 ("Shop Talk","workbench",["chisel","router"]),
@@ -197,6 +204,60 @@ def make(title,center,pair,seed,tlimit=45,marquee=True):
             sc=score(res)
             if not best or sc>best[0]: best=(sc,[list(r) for r in g],res)
     print('cands',len(cands),'tried',n,file=sys.stderr)
+    return best
+# ---- larger grids (12x12): patterns are grown on the fly instead of read from pats.json ----
+def runs_ok(g):
+    for line in [''.join(r) for r in g]+[''.join(g[r][c] for r in range(N)) for c in range(N)]:
+        if any(len(x)<3 for x in re.findall(r'\.+',line)): return False
+    return True
+def grow(rng,L,maxl=8):
+    """A symmetric pattern made by cutting over-long slots until none is longer than maxl."""
+    g=[['.']*N for _ in range(N)]; target=rng.randint(26,34)
+    for _ in range(600):
+        sl=slots_of(g); nb=sum(r.count('#') for r in g)
+        long_=[s for s in sl if len(s)>maxl]
+        if not long_ and nb>=target: break
+        cand=long_ or [s for s in sl if len(s)>=6]
+        if not cand: break
+        s=rng.choice(cand); n=len(s)
+        ps=[p for p in range(n) if (p==0 or p>=3) and (n-1-p==0 or n-1-p>=3)]
+        if not ps: continue
+        r,c=s[rng.choice(ps)]; r2,c2=N-1-r,N-1-c
+        if g[r][c]=='#': continue
+        g[r][c]=g[r2][c2]='#'
+        if not runs_ok(g): g[r][c]=g[r2][c2]='.'
+    sl=slots_of(g); nb=sum(r.count('#') for r in g)
+    if any(len(s)>maxl for s in sl) or not 24<=nb<=36: return None
+    if sum(len(s)>=7 for s in sl)>8 or sum(len(s)==3 for s in sl)>22: return None
+    if any(all(ch=='#' for ch in r) for r in g): return None
+    if not any(len(s)==L and s[0][0]==s[-1][0] for s in sl): return None
+    wh=[(r,c) for r in range(N) for c in range(N) if g[r][c]!='#']; seen={wh[0]}; st=[wh[0]]
+    while st:
+        r,c=st.pop()
+        for dr,dc in((1,0),(-1,0),(0,1),(0,-1)):
+            x=(r+dr,c+dc)
+            if 0<=x[0]<N and 0<=x[1]<N and g[x[0]][x[1]]!='#' and x not in seen: seen.add(x); st.append(x)
+    return g if len(seen)==len(wh) else None
+def make_big(pair,seed,tlimit=150,per=3.0):
+    """Best fill found in tlimit seconds for an NxN grid with the two theme entries placed symmetrically, across."""
+    rng=random.Random(seed); L=len(pair[0]); best=None; t0=time.time(); tried=0
+    while time.time()-t0<tlimit:
+        g=grow(rng,L)
+        if not g: continue
+        sl=slots_of(g)
+        prs=[(x,rot(x)) for x in sl if len(x)==L and x<rot(x) and x[0][0]==x[-1][0] and 0<x[0][0]<N-1]
+        if not prs: continue
+        x,y=rng.choice(prs); a,b=pair if rng.random()<.5 else pair[::-1]
+        seeds=dict(list(zip(x,a))+list(zip(y,b))); tried+=1
+        try: res=fill([list(r) for r in g],seeds,rng,time.time()+per)
+        except TimeoutError: continue
+        if res:
+            ws=[w for _,w in res]
+            if any(p!=q and q.startswith(p) and len(q)-len(p)<=2 for p in ws for q in ws): continue
+            # prefer everyday words, fewer three-letter entries and fewer black squares
+            sc=score(res)-.012*sum(len(w)==3 for w in ws)-.01*sum(r.count('#') for r in g)
+            if not best or sc>best[0]: best=(sc,g,res)
+    print('patterns tried',tried,file=sys.stderr)
     return best
 if __name__=='__main__':
     which=[int(x) for x in sys.argv[1].split(',')] if len(sys.argv)>1 else range(len(PUZ))

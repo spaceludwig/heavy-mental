@@ -18,12 +18,12 @@ import sys, os, re, json, glob, argparse, datetime as dt
 T=os.path.dirname(os.path.abspath(__file__)); R=os.path.dirname(T)
 sys.path.insert(0,T)
 import worksafe
-N=9; ANCHOR=dt.date(2026,12,18); BOARD_DAYS=[0,2,4,6,1,3,5]
+SIZES=(9,12); BIG=12; ANCHOR=dt.date(2026,12,18); BOARD_DAYS=[0,2,4,6,1,3,5]
 rd=lambda p: open(p,encoding='utf-8').read()
 
 def entries(g):
     """Numbered entries in solving order: [(number, 'a'|'d', word)]."""
-    out=[]; n=0
+    out=[]; n=0; N=len(g)
     for r in range(N):
         for c in range(N):
             if g[r][c]=='#': continue
@@ -70,6 +70,7 @@ def check(b,path=None):
         for t in texts:
             for w in worksafe.text_hits(t): E.append(f'{tag}: "{t}" contains {w.upper()}, which is not work-safe')
     common=set(rd(os.path.join(T,'data','common2.txt')).split()); ban=set(rd(os.path.join(T,'data','ban.txt')).split())
+    gp=os.path.join(T,'data','grades.txt'); grade={l.split()[0]:int(l.split()[1]) for l in rd(gp).splitlines() if l.strip()} if os.path.exists(gp) else {}
     xs=b.get('crosswords',[])
     if [p.get('d') for p in xs]!=week: E.append('crosswords must be exactly seven, dated one per day from start')
     seen=set(); longs={}
@@ -77,16 +78,20 @@ def check(b,path=None):
         t=p.get('t','?'); g=p.get('g',[]); c=p.get('c',{}); tag=f'"{t}"'
         if t.lower() in titles or t.lower() in seen: E.append(f'{tag}: title already used')
         seen.add(t.lower()); safe(tag,c.keys(),[t]+list(c.values()))
-        if len(g)!=N or any(len(r)!=N or re.sub('[a-z#]','',r) for r in g): E.append(f'{tag}: grid must be nine rows of nine a-z or #'); continue
+        N=len(g)
+        if N not in SIZES or any(len(r)!=N or re.sub('[a-z#]','',r) for r in g): E.append(f'{tag}: grid must be 9x9 or 12x12, a-z or #'); continue
+        friday=p.get('d')==week[0]
+        if friday and N!=BIG: E.append(f'{tag}: Friday\'s crossword must be 12x12 (xw_fill.py --size 12)')
+        if not friday and N==BIG: E.append(f'{tag}: only Friday\'s crossword is 12x12')
         flat=''.join(g)
-        if any((flat[i]=='#')!=(flat[80-i]=='#') for i in range(81)): E.append(f'{tag}: black squares are not rotationally symmetric')
+        if any((flat[i]=='#')!=(flat[N*N-1-i]=='#') for i in range(N*N)): E.append(f'{tag}: black squares are not rotationally symmetric')
         lines_=list(g)+[''.join(g[r][k] for r in range(N)) for k in range(N)]
         if any(len(x)<3 for l in lines_ for x in re.findall('[a-z]+',l)): E.append(f'{tag}: an entry is shorter than three letters')
-        wh=[i for i in range(81) if flat[i]!='#']; got={wh[0]}; st=[wh[0]]
+        wh=[i for i in range(N*N) if flat[i]!='#']; got={wh[0]}; st=[wh[0]]
         while st:
             i=st.pop()
-            for j in ([i-9,i+9]+([i-1] if i%9 else [])+([i+1] if i%9<8 else [])):
-                if 0<=j<81 and flat[j]!='#' and j not in got: got.add(j); st.append(j)
+            for j in ([i-N,i+N]+([i-1] if i%N else [])+([i+1] if i%N<N-1 else [])):
+                if 0<=j<N*N and flat[j]!='#' and j not in got: got.add(j); st.append(j)
         if len(got)!=len(wh): E.append(f'{tag}: white squares are not all connected')
         ws=[w for _,_,w in entries(g)]
         dup=sorted({w for w in ws if ws.count(w)>1})
@@ -103,6 +108,7 @@ def check(b,path=None):
             if len(cl)>95: W.append(f'{tag}: the clue for {w.upper()} is long ({len(cl)} characters)')
             if w in ban: E.append(f'{tag}: {w.upper()} is on the ban list')
             elif w not in common and w not in th: W.append(f'{tag}: {w.upper()} is not in the common-word list')
+            elif grade.get(w,3)<2 and w not in th: W.append(f'{tag}: {w.upper()} is graded obscure; replace it unless you are sure')
             if len(w)>=5: longs.setdefault(w,[]).append(t)
     for w,ts in longs.items():
         if len(ts)>1: W.append(f'{w.upper()} appears in more than one crossword this week: {ts}')

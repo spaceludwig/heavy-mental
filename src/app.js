@@ -308,11 +308,12 @@ function xw(p){const N=p.g.length,sol=p.g.join(''),nums={},ents=[],of=Array.from
   ents.sort((a,b)=>a.dir===b.dir?a.n-b.n:a.dir<b.dir?-1:1);
   ents.forEach((e,k)=>{e.word=e.cells.map(i=>sol[i]).join('');e.clue=p.c[e.word];e.cells.forEach(i=>of[i][e.dir]=k)});
   return{t:p.t,N,sol,nums,ents,of}}
-const mid={id:'middleweight',name:'Middleweight',blurb:'A 9×9 crossword. Bigger than a mini, kinder than a Sunday.',hintLabel:'Assist',
+const mid={id:'middleweight',name:'Middleweight',blurb:'A themed crossword. 9×9 most days, 12×12 on Fridays.',hintLabel:'Assist',
   isOver:()=>!!G('mid').done,
   status(){const s=G('mid');if(s.done==='won')return{s:'done',t:fmt(s.t)};if(s.done)return{s:'lost',t:'Revealed'};const n=s.f?s.f.filter(Boolean).length:0;return n?{s:'going',t:fmt(s.t||0)}:{s:'new',t:''}},
   rules:()=>el('div',{class:'prose'},
-    el('p',{},'A 9×9 crossword with a title that winks at a couple of the answers.'),
+    el('p',{},'A crossword with a title that winks at a couple of the answers. It is 9×9 most days and 12×12 on Fridays.'),
+    el('p',{},'Mondays are gentle. The clues get sneakier each day through Thursday, and Friday is the big one.'),
     el('p',{},'Tap a square to select it. Tap it again to switch between across and down. The arrows on the clue bar step through the clues, and tapping the clue flips direction.'),
     el('p',{},el('b',{},'Assist'),' can check or reveal a square, a word, or the whole thing, and turn on autocheck. The scorecard will note that you asked.'),
     el('p',{},'Tap the timer to pause. It does not pause for self-doubt.')),
