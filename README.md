@@ -28,7 +28,7 @@ writes `docs/index.html` from `src/`. No dependencies beyond Python 3.
 
 Fiver, Hive Mind and Square Deal draw from large banks by date. Middleweight, Loose Ends and Group Think
 also get freshly written puzzles: once a week a scheduled Claude run follows `tools/RUNBOOK.md`, writes seven
-crosswords, three Loose Ends boards and seven Group Think grids for an upcoming Friday-to-Thursday week,
+crosswords (a 12×12 for Friday and six 9×9s that get harder from Monday to Thursday), three Loose Ends boards and seven Group Think grids for an upcoming Friday-to-Thursday week,
 and opens a pull request.
 **Merging the pull request is the approval.** If a week has no merged batch, those two games fall back on
 their standing banks (28 crosswords, 108 boards, 30 word grids), so nothing breaks when a batch is skipped.

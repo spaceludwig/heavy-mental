@@ -6,7 +6,8 @@ change a week that is already on `main`.
 
 One run produces:
 
-- seven Middleweight crosswords (9×9, a title, two theme entries, about 30 clues each)
+- seven Middleweight crosswords: Friday's is 12×12 (about 50 clues), the other six are 9×9 (about 30 clues);
+  each has a title and two theme entries, and the clues get harder from Monday to Thursday
 - three Loose Ends boards (a theme title, a through-line, 6 to 9 theme words)
 - seven Group Think grids (sixteen words that sort into four groups of four)
 
@@ -44,9 +45,12 @@ gh api "repos/spaceludwig/heavy-mental/pulls?state=open" --jq '.[] | "\(.number)
 
 ## 2. Seven crosswords
 
+Friday's crossword is the big one, 12×12. Saturday to Thursday are 9×9.
+
 For each: invent a **title** and **two theme entries** it winks at.
 
-- The two entries must be the same length, 5 to 7 letters, common words, no plurals of convenience.
+- The two entries must be the same length, common words, no plurals of convenience: 5 to 7 letters for a
+  9×9, 6 to 8 letters for Friday's 12×12.
 - The title is a short pun or familiar phrase with a second meaning: "Shop Talk" (CHISEL, ROUTER),
   "Time Out" (MINUTE, SECOND), "Word Nerd" (ANAGRAM, PANGRAM), "Northern Exposure" (HOCKEY, MITTEN).
 - Never reuse a title. Vary the subjects across the week: no two puzzles from the same world.
@@ -56,9 +60,15 @@ Fill each grid:
 
 ```
 python3 tools/xw_fill.py "Green Thumb" trowel sprout --seed 1
+python3 tools/xw_fill.py "Out of Office" vacation sunblock --size 12 --seed 1     # Friday
 ```
 
-It takes about 70 seconds and prints the grid, its entries, and the entries it is least sure of.
+A 9×9 takes about 70 seconds and a 12×12 about 150. Each run prints the grid, its entries, and the entries
+it is least sure of. Run no more than two fills at once; they share the machine and get worse if crowded.
+
+The filler only uses words graded 2 or 3 in `tools/data/grades.txt` (3 = everyday, 2 = known to most
+well-read adults, 1 = obscure, 0 = never). If a word it used should not be there, lower its grade in that
+file as well as banning it; if a good word is missing, raise it.
 Read **every** entry, not only the flagged ones. Reject the fill if it contains:
 
 - words a well-read adult would not know (ACARI, GUTTA, FOLIA, HORST, LONGE were all rejected before)
@@ -92,8 +102,36 @@ Rules that are not negotiable:
 - Under 95 characters. Most should be under 50.
 - Use plain straight quotes for quoted speech.
 
-Aim for wit in at least half the clues of every puzzle, and give the two theme entries the best lines.
-A straight definition is fine for a dull short word, but never three in a row.
+Aim for a joke or a twist in about two thirds of the clues of every puzzle, and in nearly all of Friday's.
+Give the two theme entries the best lines. A straight definition is fine for a dull short word, but never
+three in a row. Funny and hard are different dials: a clue can be both, and on the later days it should be.
+
+### The weekly ramp
+
+The owner found a week of same-strength puzzles too easy. Difficulty now climbs through the week, and it
+comes from the clues, not from obscure answers: every entry stays a word the solver knows.
+
+| Day | Level | What the clues do |
+|---|---|---|
+| Friday (12×12) | medium | The showpiece and the funniest. Most clues give one clear way in; a few misdirect. |
+| Saturday, Sunday | medium | As Friday, at 9×9. |
+| Monday | gentle | Definition with a wink. Two ways in ("X, or Y") and fill-in-the-blanks are welcome. |
+| Tuesday | a step up | Mostly one way in. Fewer fill-in-the-blanks. |
+| Wednesday | tricky | Misdirection on at least half the clues: the surface points somewhere else. No "X, or Y". |
+| Thursday | hard | Nearly every clue needs a second thought. Short, sly, ambiguous in part of speech; question-mark wordplay allowed. No fill-in-the-blanks. Still strictly accurate and fair. |
+
+The same answer at three levels:
+
+| Answer | Monday | Wednesday | Thursday |
+|---|---|---|---|
+| TAR | Road-surfacing goo, or an old sailor | It keeps the road together | Pitch |
+| ORE | Rock with prospects | Mine, all mine | It's refined at great expense |
+| ERA | Stretch of history with a name | Time that only gets named once it's over | Long time |
+| NAG | Remind, then remind again | Horse past its prime | Ride |
+| BEDS | Where flowers and teenagers stay till noon | They get made and then lied in | Garden plots |
+
+A hard clue is one the solver kicks themselves over, never one they could not have known. If the only way
+to solve it is to already know a fact, it is trivia, not difficulty; rewrite it.
 
 | Flat (rewrite it) | Better |
 |---|---|
@@ -163,8 +201,8 @@ python3 tools/batch.py assemble --start <friday> --xw work/xw/a.json work/xw/b.j
     --clues work/clues.txt --boards work/boards.json --groups work/groups.json
 ```
 
-The crosswords run in the order given, Friday first. Put the gentlest grid on Monday and the two you are
-proudest of on Friday and Saturday. Fix every `ERROR`. Read every `warning` and fix the ones that are real.
+The crosswords run in the order given, Friday first, so the first file is the 12×12. Put the grid with the
+plainest vocabulary on Monday and write each day's clues to its level on the ramp. Fix every `ERROR`. Read every `warning` and fix the ones that are real.
 
 Then read the whole batch once more as the solver would, clue by clue against its answer, and rewrite
 anything inaccurate, flat, or repeated. Solve each Group Think grid from the sixteen words alone and confirm
