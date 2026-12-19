@@ -15,12 +15,18 @@ assert len(st)%3==0 and all(st[i]['c']==st[i+1]['c']==st[i+2]['c'] for i in rang
 for b in st: assert sorted(c for w,pth in b['w'] for c in pth)==list(range(48)) and b['w'][0][0]==b['s']
 gt=json.loads(rd(D,'groups_bank.json'))
 for p in gt: assert len(p['g'])==4 and len({w for q in p['g'] for w in q['w']})==16,p
-DATA={'logo':json.loads(rd(D,'logo.json')),'gt':gt,'five':' '.join(five),'bee':json.loads(rd(D,'bee_bank.json')),'lb':json.loads(rd(D,'lb_bank.json')),'st':st,'xw':xw}
+kx=json.loads(rd(D,'kids_bank.json'))
+for p in kx:
+    ws=[]
+    for lines in (p['g'],[''.join(p['g'][r][c] for r in range(6)) for c in range(6)]):
+        for l in lines: ws+=[w for w in re.findall(r'[a-z]+',l) if len(w)>1]
+    assert len(p['g'])==6 and len(set(ws))==len(ws) and set(ws)==set(p['c']),p['g']
+DATA={'logo':json.loads(rd(D,'logo.json')),'gt':gt,'five':' '.join(five),'bee':json.loads(rd(D,'bee_bank.json')),'lb':json.loads(rd(D,'lb_bank.json')),'st':st,'xw':xw,'kx':kx}
 js=rd(H,'app.js').replace('/*DATA*/null',json.dumps(DATA,separators=(',',':'),ensure_ascii=False))
 out=os.path.join(R,'docs','index.html')
 if '--debug' in sys.argv:
     out=sys.argv[sys.argv.index('--debug')+1]
-    js=js.replace('/*DEBUG*/','window.__hm={pick,midPick,groupPick,D,looseBoard,bee,xw,BX,loadBatches,get TODAY(){return TODAY},set TODAY(v){TODAY=v}};')
+    js=js.replace('/*DEBUG*/','window.__hm={pick,kidPick,midPick,groupPick,D,looseBoard,bee,xw,BX,loadBatches,get TODAY(){return TODAY},set TODAY(v){TODAY=v}};')
 html=rd(H,'app.html').replace('/*CSS*/',rd(H,'app.css')).replace('/*JS*/',js)
 open(out,'w',encoding='utf-8').write(html)
-print('built',out,len(html),'bytes;',len(xw),'crosswords,',len(st),'boards,',len(gt),'word grids')
+print('built',out,len(html),'bytes;',len(xw),'crosswords,',len(st),'boards,',len(gt),'word grids,',len(kx),'kids grids')

@@ -437,7 +437,80 @@ const group={id:'group-think',name:'Group Think',blurb:'Sixteen words, four grou
     paint();
     return{hint,result,giveUp(){if(st.done)return;end(false)},destroy:()=>removeEventListener('resize',fit)}}};
 
-const GAMES=[fiver,hive,loose,square,group,mid];
+/* ---------- 7. Featherweight: a 6×6 for a brand-new reader ---------- */
+/* Its own small list under the six: it does not count toward "six for six". No timer, nothing to lose.
+   A word that is spelled right turns pink and locks, so finished work cannot be rubbed out by accident. */
+const kidPick=day=>pick(D.kx,day,'feather');
+const feather={id:'featherweight',name:'Featherweight',blurb:'A little 6×6 crossword for brand-new readers.',hintLabel:'Help',kid:true,
+  isOver:()=>!!G('kid').done,
+  status(){const s=G('kid');if(s.done==='won')return{s:'done',t:s.help?'Solved':'All by myself'};if(s.done)return{s:'lost',t:'Shown'};const n=s.f?s.f.filter(Boolean).length:0;return n?{s:'going',t:'Started'}:{s:'new',t:''}},
+  rules:()=>el('div',{class:'prose kidprose'},
+    el('p',{},'Read the clue. Think of the word. Type it in the boxes!'),
+    el('p',{},'Tap a box to pick it. Tap it again to go the other way.'),
+    el('p',{},'When a word is right, it turns pink and stays put.'),
+    el('p',{},'Stuck? Tap ',el('b',{},'Help'),'. It can show you a letter.'),
+    el('p',{},'There is no clock. Take all the time you like.')),
+  answers(d){const p=kidPick(d);return el('div',{class:'prose'},el('div',{class:'xgrid mini',style:'--n:6'},[...p.g.join('')].map(ch=>el('div',{class:'xc'+(ch==='#'?' blk':'')},ch==='#'?'':ch))))},
+  dist:{order:['All by myself','With help'],label:'Solves'},
+  mount(stage,api){
+    const P=xw(kidPick(TODAY)),N=P.N,NN=N*N,st=G('kid');if(!st.f||st.f.length!==NN){st.f=Array(NN).fill('');st.m=Array(NN).fill(0)}
+    const all=[...Array(NN).keys()].filter(i=>P.sol[i]!=='#'),cells=[],has=(i,d)=>P.of[i][d]!=null,locked=i=>st.m[i]>=2;
+    const right=e=>e.cells.every(i=>st.f[i]===P.sol[i]),open=()=>P.ents.find(e=>!right(e))||P.ents[0];
+    let dir=open().dir,pos=open().cells.find(i=>!locked(i))??open().cells[0];
+    const grid=el('div',{class:'xgrid kid',style:`--n:${N}`});
+    for(let i=0;i<NN;i++){const blk=P.sol[i]==='#',c=el(blk?'div':'button',{class:'xc'+(blk?' blk':''),style:`--d:${(i/N|0)+i%N}`,onpointerdown:e=>e.preventDefault()});
+      if(!blk){c.append(el('i',{},P.nums[i]?String(P.nums[i]):''),el('span'));c.addEventListener('click',()=>{if(st.done)return;if(i===pos)flip();else{pos=i;if(!has(pos,dir))flip()}paint()})}
+      cells.push(c);grid.append(c)}
+    const clueTxt=el('button',{class:'txt',onclick:()=>{flip();paint()}}),count=el('span',{class:'kcount'});
+    stage.append(el('div',{class:'xhead'},el('b',{},'No. '+num(TODAY)),count,el('button',{class:'link',onclick:clueList},'All clues')),el('div',{class:'boardwrap'},grid),
+      el('div',{class:'xclue kclue'},el('button',{class:'nav',onclick:()=>step(-1),'aria-label':'Previous clue'},'‹'),clueTxt,el('button',{class:'nav',onclick:()=>step(1),'aria-label':'Next clue'},'›')),kbd(key,'Next'));
+    const ent=()=>P.ents[P.of[pos][dir]];
+    function flip(){const o=dir==='a'?'d':'a';if(has(pos,o))dir=o}
+    function paint(){const e=ent(),inw=new Set(e.cells),got=P.ents.filter(right).length;
+      cells.forEach((c,i)=>{if(P.sol[i]==='#')return;c.lastChild.textContent=st.f[i];c.className='xc'+(st.done?'':i===pos?' sel':inw.has(i)?' word':'')+(st.m[i]===1?' wrong':st.m[i]===2?' rev':st.m[i]===3?' ok':'')});
+      clueTxt.replaceChildren(el('b',{},e.n+(dir==='a'?' Across':' Down')),e.clue);
+      count.textContent=`${got} of ${P.ents.length} words`}
+    function step(d,openOnly){let k=P.of[pos][dir];const L=P.ents.length;for(let n=0;n<L;n++){k=(k+d+L)%L;const e=P.ents[k];if(openOnly&&right(e))continue;dir=e.dir;pos=e.cells.find(i=>!st.f[i])??e.cells.find(i=>!locked(i))??e.cells[0];break}paint()}
+    /* Lock every word that is now spelled right. Returns true if one of them runs through square i. */
+    function settle(i){let hit=false;for(const e of P.ents)if(right(e)){if(e.cells.includes(i)&&e.cells.some(j=>st.m[j]<2))hit=true;e.cells.forEach(j=>{if(st.m[j]<2)st.m[j]=3})}return hit}
+    function key(k){if(st.done)return;
+      if(k==='Enter')return step(1);
+      if(k===' '){flip();return paint()}
+      if(k==='Backspace'){if(st.f[pos]&&!locked(pos)){st.f[pos]='';st.m[pos]=0}else{const e=ent(),j=e.cells.indexOf(pos);if(j>0){pos=e.cells[j-1];if(!locked(pos)){st.f[pos]='';st.m[pos]=0}}}save();return paint()}
+      if(k.startsWith('Arrow')){const ax=k==='ArrowLeft'||k==='ArrowRight'?'a':'d',dl={ArrowLeft:-1,ArrowRight:1,ArrowUp:-N,ArrowDown:N}[k];
+        let j=pos;for(;;){const r=j/N|0;j+=dl;if(j<0||j>=NN||(ax==='a'&&(j/N|0)!==r))break;if(P.sol[j]!=='#'){pos=j;break}}
+        if(has(pos,ax))dir=ax;else if(!has(pos,dir))flip();return paint()}
+      if(!/^[a-z]$/.test(k)||locked(pos))return;
+      st.f[pos]=k;st.m[pos]=0;
+      const e=ent(),at=pos,j=e.cells.indexOf(pos),nx=e.cells.slice(j+1).find(i=>!locked(i)),hit=settle(at);
+      if(nx!=null)pos=nx;
+      save();
+      if(all.every(i=>st.f[i]===P.sol[i]))return checkDone();
+      if(hit&&right(e))return step(1,true);
+      paint();
+      if(!hit&&e.cells.every(i=>st.f[i])){grid.classList.remove('shake');grid.offsetWidth;grid.classList.add('shake');toast('Not quite. Try again!')}}
+    function checkDone(){if(st.done||!all.every(i=>st.f[i]===P.sol[i]))return paint();
+      st.done=st.revAll?'rev':'won';
+      if(st.done==='won'){record('featherweight',true,st.help?'With help':'All by myself');grid.classList.add('won')}else record('featherweight',false);
+      save();paint();api.finish(result())}
+    function clueList(){const sec=(d,label)=>[el('h3',{},label),P.ents.filter(e=>e.dir===d).map(e=>el('button',{class:right(e)?'fill':'',onclick:()=>{closeSheet();dir=d;pos=e.cells.find(i=>!st.f[i])??e.cells[0];paint()}},el('b',{},String(e.n)),el('span',{},e.clue)))];
+      sheet('All the clues',el('div',{class:'clist kclist'},sec('a','Across'),sec('d','Down')))}
+    const chk=cs=>{st.help=true;cs.forEach(i=>{if(st.f[i]&&st.m[i]<2)st.m[i]=st.f[i]===P.sol[i]?0:1})};
+    const rev=cs=>{st.help=true;cs.forEach(i=>{if(st.m[i]<2){st.m[i]=st.f[i]===P.sol[i]?3:2;st.f[i]=P.sol[i]}})};
+    const clr=cs=>cs.forEach(i=>{if(!locked(i)){st.f[i]='';st.m[i]=0}});
+    function hint(){const e=ent(),act=(label,fn)=>el('button',{onclick:()=>{closeSheet();fn();settle(-1);save();checkDone()}},label);
+      sheet('Help',el('div',{class:'menu kmenu'},el('p',{class:'fine'},'Everybody needs a little help sometimes.'),
+        act('Show me one letter',()=>rev([locked(pos)?e.cells.find(i=>!locked(i))??pos:pos])),
+        act('Check my word',()=>chk(e.cells)),
+        act('Show me this word',()=>rev(e.cells)),
+        act('Rub out this word',()=>clr(e.cells))))}
+    function giveUp(){if(st.done)return;st.revAll=true;rev(all);save();checkDone()}
+    function result(){const n=P.ents.length;return st.done==='won'?{won:true,head:st.help?'You did it!':'All by yourself!',
+      sub:st.help?`All ${n} words, with a little help. Nice work.`:`All ${n} words, and no help at all. Wow.`,share:`Heavy Mental · Featherweight No. ${num(TODAY)} · ${n} words ${st.help?'⭐':'🌟'}`}:{won:false,head:'Here are the words.',sub:'A new puzzle comes tomorrow.'}}
+    settle(-1);paint();
+    return{key,hint,result,giveUp}}};
+
+const GAMES=[fiver,hive,loose,square,group,mid],KIDS=[feather];
 /*DEBUG*/
 
 /* ---------- sheets shared by every game ---------- */
@@ -467,6 +540,7 @@ function aboutSheet(){sheet('About',el('div',{class:'prose'},
   el('p',{},'Six word puzzles, new every midnight by your own clock.'),
   el('p',{},"Each day's set is drawn by date, so everyone who opens this page on the same day gets the same puzzles, and yesterday's answers are always on file under More."),
   el('p',{},'Fiver, Hive Mind and Square Deal draw from banks that take a year or more to repeat. Middleweight, Loose Ends and Group Think get new hand-checked puzzles each week; when a week has none, they fall back on a bank of 28 crosswords, 108 boards and 30 word grids.'),
+  el('p',{},'Featherweight is for small solvers: a 6×6 crossword made only from words a new reader knows, with no clock and no way to lose. It draws from a bank of 60 grids.'),
   el('p',{},'The word lists are kept work-safe: nothing crude, explicit or insulting is used as an answer, and the worst of it is not accepted at all.'),
   el('p',{},'Progress and statistics are stored in this browser only.'),
   el('p',{class:'fine'},'These are original takes on familiar word-puzzle formats and are not affiliated with any newspaper. Masthead lettering: Pastor of Muppets, a freeware font by Ray Larabie.')))}
@@ -485,21 +559,24 @@ function hub(){document.title='Heavy Mental';
     el('nav',{class:'games','aria-label':'Games'},GAMES.map((g,i)=>{const s=sts[i];return el('a',{class:'row '+s.s,href:'#'+g.id},
       svg('svg',{class:'seal',viewBox:'0 0 24 24','aria-hidden':'true'},svg('circle',{cx:12,cy:12,r:10}),s.s==='done'&&svg('path',{d:'M7.5 12.5l3 3 6-6.5'}),s.s==='lost'&&svg('path',{d:'M8 12h8'})),
       el('span',{class:'name'},g.name),el('span',{class:'stat'},s.t||'Unplayed'),el('span',{class:'blurb'},g.blurb))})),
+    el('nav',{class:'games small','aria-label':'For small solvers'},el('h2',{class:'smallhead'},'For small solvers'),KIDS.map(g=>{const s=g.status();return el('a',{class:'row '+s.s,href:'#'+g.id},
+      svg('svg',{class:'seal',viewBox:'0 0 24 24','aria-hidden':'true'},svg('circle',{cx:12,cy:12,r:10}),s.s==='done'&&svg('path',{d:'M7.5 12.5l3 3 6-6.5'}),s.s==='lost'&&svg('path',{d:'M8 12h8'})),
+      el('span',{class:'name'},g.name),el('span',{class:'stat'},s.t||'Unplayed'),el('span',{class:'blurb'},g.blurb))})),
     el('footer',{class:'foot'},next,el('span',{class:'links'},el('button',{class:'link',onclick:settingsSheet},'Settings'),el('button',{class:'link',onclick:aboutSheet},'About')))))}
 function refreshBar(){const g=cur.g;if(g&&cur.hintBtn)cur.hintBtn.textContent=g.isOver()?'Result':g.hintLabel||'Hint'}
 function openGame(g){document.title=g.name;
   const stage=el('div',{class:'stage'});
   const hintBtn=el('button',{class:'chip',onclick:()=>{const i=cur.inst;if(!i)return;g.isOver()?resultSheet(g,i.result(),false):i.hint()}},g.hintLabel||'Hint');
-  app.replaceChildren(el('div',{class:'game'},el('div',{class:'bar'},el('a',{class:'back',href:'#','aria-label':'All games'},'‹'),el('h1',{},g.name),
+  app.replaceChildren(el('div',{class:'game'+(g.kid?' kid':'')},el('div',{class:'bar'},el('a',{class:'back',href:'#','aria-label':'All games'},'‹'),el('h1',{},g.name),
     el('button',{class:'chip',onclick:()=>sheet('How '+g.name+' works',g.rules())},'Rules'),hintBtn,el('button',{class:'chip',onclick:()=>moreSheet(g)},'More')),stage));
   cur.g=g;cur.hintBtn=hintBtn;
   const go=()=>{if(cur.g!==g)return;stage.replaceChildren();
     cur.inst=g.mount(stage,{finish:r=>{refreshBar();setTimeout(()=>{if(cur.g===g)resultSheet(g,r,true)},r.won&&!reduce?1300:450)},refresh:refreshBar});
     refreshBar();if(!S.seen[g.id]){S.seen[g.id]=1;save();sheet('How '+g.name+' works',g.rules())}};
-  if(VALID)go();else{stage.append(el('p',{class:'loading'},'Sharpening pencils…'));
+  if(VALID||g.kid)go();else{stage.append(el('p',{class:'loading'},'Sharpening pencils…'));
     loadDict().then(go,()=>{if(cur.g===g)stage.replaceChildren(el('div',{class:'loading'},el('p',{},"The dictionary didn't load. Without it this is just a keyboard."),el('button',{class:'pill',onclick:()=>route()},'Try again')))})}}
 function route(){if(cur.sheet){cur.sheet.remove()}if(cur.inst&&cur.inst.destroy)cur.inst.destroy();clearInterval(cur.iv);cur={};
-  const g=GAMES.find(g=>g.id===location.hash.slice(1));g?openGame(g):hub()}
+  const g=[...GAMES,...KIDS].find(g=>g.id===location.hash.slice(1));g?openGame(g):hub()}
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Escape'&&cur.sheet)return closeSheet();
   const i=cur.inst;if(cur.sheet||!i||!i.key)return;
