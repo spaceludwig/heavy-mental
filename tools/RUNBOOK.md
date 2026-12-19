@@ -259,3 +259,5 @@ To replace a whole grid, refill it, re-run `assemble`, and push. Still never mer
   own pull request, never in a batch.
 - Square Deal (368 squares) and Hive Mind (346 hives) simply reshuffle when their banks run out, in about a
   year. Refilling them means re-running `tools/legacy/gen_lb.py` or `gen_bee.py` from inside `tools/data/`.
+- Featherweight (60 grids for a new reader) is not part of the weekly run. Its words and clues live in
+  `tools/data/kids.txt`; `python3 tools/kids_fill.py` rebuilds the bank. See the README.

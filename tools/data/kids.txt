@@ -1,0 +1,497 @@
+# Featherweight word list: word|clue, one per line. Read by tools/kids_fill.py.
+# Every word is one a seven-year-old new reader knows; every clue is short, plain and true.
+# A leading * marks a favourite (sparkly, cuddly or sweet); each grid gets at least two.
+# No pop culture, no brand names, nothing scary.
+*bow|A pretty ribbon for your hair
+*gem|A shiny jewel
+*hug|A big squeeze from someone you love
+*pup|A baby dog
+*cub|A baby bear
+*paw|The foot of a kitten
+*fur|The soft hair on a bunny
+*joy|A very happy feeling
+*pal|A friend
+*elf|A tiny helper with pointy ears
+*tea|A warm drink for a party with dolls
+*pie|A round baked treat with fruit inside
+*jam|A sweet fruit spread for toast
+*wig|Pretend hair you can put on
+*art|Painting and drawing
+*bun|Hair rolled up in a ball on your head
+*pet|An animal that lives with you
+*toy|A thing you play with
+cat|A pet that says meow
+dog|A pet that says woof
+sun|It shines in the day sky
+hat|You wear it on your head
+bed|Where you sleep at night
+bee|A buzzing bug that makes honey
+pig|A farm animal that says oink
+cow|A farm animal that says moo
+hen|A mother chicken
+egg|A baby chick hatches from it
+fox|An animal with a bushy red tail
+owl|A bird that says hoo
+bat|It flies at night and sleeps upside down
+ant|A tiny bug that loves a picnic
+bug|A beetle is one
+box|You can pack things in it
+bus|A big ride that takes kids to school
+car|You ride in it on the road
+cup|You drink from it
+ice|Frozen water
+sea|The big blue water at the beach
+sky|Look up! It is blue
+red|The color of a strawberry
+mom|Another name for mother
+dad|Another name for father
+fun|A good time
+run|Go fast on your feet
+hop|Jump like a bunny
+sit|What you do on a chair
+nap|A short sleep
+zoo|A place to visit lions and bears
+web|A spider makes it
+pen|You write with it
+pot|You cook soup in it
+pan|You fry an egg in it
+map|It shows you the way
+key|It opens a lock
+leg|It has a knee in the middle
+arm|It has an elbow in the middle
+eye|You see with it
+ear|You hear with it
+toe|You have ten of them on your feet
+day|Not night
+one|The number before two
+two|One plus one
+ten|How many fingers you have
+six|One more than five
+yes|Not no
+big|Not small
+wet|Not dry
+hot|Not cold
+new|Not old
+old|Not new
+sad|Not happy
+mud|Wet dirt
+log|A cut piece of a tree
+nut|A squirrel hides it
+pea|A small round green veggie
+tag|A game where you say "You're it!"
+kid|A child
+ink|It is inside a pen
+ape|A big animal like a monkey
+eel|A long fish that looks like a snake
+fin|A shark has one on its back
+gum|You chew it and blow a bubble
+tub|You take a bath in it
+mop|You clean the floor with it
+rug|A soft mat on the floor
+jar|Jelly comes in it
+lid|The top of a jar
+net|You catch a butterfly with it
+see|What you do with your eyes
+eat|What you do with food
+ate|Had for lunch
+sew|Make a dress with a needle and thread
+add|Put numbers together
+ask|What you do with a question
+out|Not in
+top|Not the bottom
+end|The last part of a story
+age|How old you are
+air|You breathe it
+all|Every one
+shy|Quiet around new people
+dew|Tiny drops on the morning grass
+ray|A beam of sunshine
+hay|Dry grass that a horse eats
+doe|A mother deer
+jet|A very fast plane
+van|It is like a car, but bigger
+dot|A tiny round spot
+zip|Close up your coat
+tie|Make a knot in your laces
+dig|Make a hole in the sand
+fly|What birds do with their wings
+cry|What you do when you are very sad
+try|Have a go
+ski|Slide down a snowy hill
+wag|What a happy dog's tail does
+win|Come in first
+mix|Stir it all together
+tap|Dance in clicky shoes
+pat|Pet softly
+lap|Where a kitten curls up on you
+oak|A tree that grows acorns
+icy|Very, very cold
+moo|What a cow says
+yum|"That tastes good!"
+nod|Say yes with your head
+pop|The sound a balloon makes
+row|Paddle a boat
+oar|You paddle a boat with it
+*pony|A small horse
+*tutu|A fluffy skirt for ballet
+*pink|The color of a flamingo
+*rose|A flower with thorns
+*doll|A toy that looks like a little person
+*ring|You wear it on your finger
+*star|It twinkles at night
+*moon|It glows in the night sky
+*wand|A fairy waves it
+*cake|A sweet treat with candles on top
+*lace|Fancy cloth with tiny holes
+*silk|Very smooth cloth
+*bead|A tiny ball on a necklace
+*gown|A long fancy dress
+*cape|A superhero wears it on her back
+*kiss|A smooch
+*love|What a heart stands for
+*lamb|A baby sheep
+*swan|A white bird with a long neck
+*dove|A white bird that means peace
+*wish|You make it when you blow out candles
+*hugs|Big squeezes
+*purr|The happy sound a kitten makes
+*mane|The long hair on a horse's neck
+*gift|A present
+*gems|Shiny jewels
+*bows|Pretty ribbons for your hair
+*lily|A white flower, and a girl's name
+*iris|A purple flower, and a girl's name
+*tale|A story
+*cute|Sweet to look at, like a puppy
+*glow|What a night-light does
+*gold|A shiny yellow treasure
+*yarn|You knit with it
+*knit|Make a scarf with two needles
+*bake|Make cookies
+*cone|It holds your ice cream
+*mint|A cool green candy flavor
+*song|You sing it
+*sing|Make music with your voice
+*harp|A big instrument with many strings
+*kite|You fly it on a string
+*nest|A bird's home
+*pals|Friends
+*trot|How a horse runs slowly
+*paws|A puppy's feet
+*twin|One of two babies born together
+*spin|Turn around and around
+*peek|A quick little look
+*king|He rules the castle
+girl|A daughter is one
+baby|A very young child
+bear|A teddy is one
+bird|It has wings and a beak
+duck|It says quack
+frog|It hops and says ribbit
+fish|It swims and has scales
+deer|A forest animal with antlers
+goat|A farm animal with a little beard
+seal|A sea animal that claps its flippers
+lion|A big cat that roars
+wolf|It howls at night
+mice|More than one mouse
+tree|It has a trunk and leaves
+leaf|It falls from a branch in autumn
+seed|Plant it and a flower grows
+rain|Water that falls from clouds
+snow|White flakes that fall in winter
+wind|Moving air
+ball|You throw it and catch it
+bike|It has two wheels and pedals
+boat|It floats on water
+swim|Move in the water
+jump|Leap up high
+skip|Hop along from foot to foot
+read|What you do with a book
+book|It has pages and a story
+draw|Make a picture with a pencil
+play|Have fun with toys
+hair|It grows on your head
+hand|It has five fingers
+foot|It goes in a shoe
+nose|You smell with it
+shoe|It goes on over your sock
+sock|You pull it on before your shoe
+coat|You wear it when it is cold
+milk|A white drink
+pear|A juicy fruit that is fat at the bottom
+plum|A small purple fruit
+lime|A sour green fruit
+corn|A yellow veggie on a cob
+rice|Tiny white grains you eat
+soup|You eat it with a spoon
+bowl|You eat cereal from it
+fork|You eat with it; it has pointy tips
+door|You open it to go in
+home|Where you live
+room|Your bed is in yours
+bath|A splashy wash
+soap|It makes bubbles when you wash
+lamp|It lights up a room
+desk|You sit at it at school
+bell|It goes ding-a-ling
+drum|You bang on it to make a beat
+blue|The color of the sky
+kind|Good to others
+nice|Kind and sweet
+soft|Like a kitten's fur
+warm|A little bit hot
+cold|Not hot
+tall|Not short
+tiny|Very, very small
+good|Not bad
+glad|Happy
+best|Better than all the rest
+five|The number of toes on one foot
+four|The number of legs on a cat
+nine|One less than ten
+zero|The number that means none
+aunt|Your mom's sister
+cave|A bear's home in the rocks
+farm|Where cows and pigs live
+barn|A big red building for cows
+pond|A small lake for ducks
+lake|A big pond
+sand|It covers the beach
+wave|Say hello with your hand
+hill|A small mountain
+park|A place with swings and slides
+shop|A store
+toys|Dolls and blocks
+card|You give it on a birthday
+cats|Pets that purr
+dogs|Pets that bark
+eggs|Hens lay them
+bees|They buzz and make honey
+once|"___ upon a time"
+help|"Can you ___ me, please?"
+idea|A thought that pops into your head
+easy|Not hard
+open|Not shut
+over|Not under
+oven|You bake a cake in it
+ears|You hear with them
+eyes|You see with them
+toes|You wiggle them in the sand
+arms|You hug with them
+lips|You smile with them
+legs|A spider has eight
+ants|Tiny bugs at a picnic
+owls|Birds that say hoo
+pine|A tree with needles
+rope|You jump over it at recess
+tent|You sleep in it when you camp
+team|A group that plays together
+game|Tag is one
+goal|What you score in soccer
+race|Run to see who is fastest
+ride|Sit on a horse and go
+tail|A dog wags it
+meow|What a cat says
+oink|What a pig says
+roar|The loud sound a lion makes
+toad|It is like a frog, but bumpy
+crab|It walks sideways on the beach
+worm|It wiggles in the dirt
+moth|It flutters around a lamp at night
+hens|They lay eggs
+pigs|They roll in the mud
+cows|They give us milk
+neat|Not messy
+tidy|Clean and in order
+mess|A room with toys all over the floor
+cook|Make dinner
+nuts|Squirrels hide them
+dark|How a room is with the lights off
+noon|Twelve o'clock in the day
+week|Seven days
+year|Twelve months
+time|A clock tells it
+late|Not early
+soon|In a short while
+last|Not first
+next|"Who is ___ in line?"
+more|"May I have some ___, please?"
+same|Not different
+pair|Two socks that match
+half|One of two equal parts
+lots|Many, many
+step|What you take when you walk
+clap|Hit your hands together
+look|Use your eyes
+hear|Use your ears
+talk|Use your words
+wink|Close one eye for fun
+care|"Take ___ of your pet"
+give|Not take
+find|Not lose
+hide|Get out of sight in a game
+maze|A puzzle with paths and dead ends
+line|You stand in it and wait your turn
+oval|The shape of an egg
+cube|The shape of a block
+*fairy|A tiny girl with wings and magic
+*magic|Abracadabra! A trick with a wand
+*queen|She wears a crown
+*tiara|A sparkly little crown
+*crown|A king wears it on his head
+*dress|You twirl in it at a party
+*skirt|You wear it with tights
+*braid|Hair woven like a rope
+*curls|Hair that goes round and round
+*pearl|A shiny white ball from an oyster
+*jewel|A ruby is one
+*charm|A tiny shape that hangs on a bracelet
+*bunny|A baby rabbit
+*puppy|A baby dog
+*kitty|A little cat
+*horse|You ride it with a saddle
+*heart|The shape on a valentine
+*angel|She has wings and a halo
+*daisy|A white flower with a yellow middle
+*tulip|A spring flower shaped like a cup
+*petal|One soft part of a flower
+*bloom|What a flower does in spring
+*berry|A small sweet fruit
+*peach|A fuzzy fruit
+*candy|A sweet treat
+*sweet|How sugar tastes
+*honey|Bees make it
+*icing|The sweet top of a cupcake
+*cream|You whip it for the top of a pie
+*dream|A story in your head while you sleep
+*dance|Move to the music
+*twirl|Spin around in a dress
+*music|What a band plays
+*piano|It has black and white keys
+*paint|You brush it on paper to make art
+*party|A birthday bash
+*treat|A yummy snack
+*teddy|A soft toy bear
+*happy|Not sad
+*smile|What your mouth does when you are glad
+*laugh|Go "ha ha ha"
+*story|You read it at bedtime
+*shell|You find it on the beach
+*panda|A black and white bear
+*koala|A gray animal that hugs trees
+*otter|A furry animal that floats on its back
+*swing|You go up high on it at the park
+*shine|What stars do
+*sunny|Bright and warm outside
+mouse|A tiny animal that loves cheese
+sheep|A woolly farm animal
+tiger|A big cat with stripes
+zebra|It looks like a horse in stripes
+whale|The biggest animal in the sea
+beach|The sandy place by the sea
+ocean|A very big sea
+cloud|A fluffy white thing in the sky
+plant|It grows in a pot
+grass|It is green and grows on a lawn
+apple|A red fruit that grows on a tree
+lemon|A sour yellow fruit
+grape|A small fruit that grows in a bunch
+melon|A big round fruit
+juice|A drink made from fruit
+bread|You make a sandwich with it
+toast|Bread made hot and crunchy
+pizza|A round pie with cheese on top
+sleep|What you do in bed at night
+funny|It makes you giggle
+color|Red is one. So is blue
+green|The color of grass
+white|The color of snow
+black|The color of the night sky
+brown|The color of chocolate
+three|One more than two
+seven|One less than eight
+eight|One more than seven
+night|When the moon comes out
+light|Flip the switch to turn it on
+chair|You sit on it
+table|You eat dinner at it
+house|A home with a roof
+spoon|You eat soup with it
+plate|You put your dinner on it
+clock|It tells the time
+train|It rides on tracks
+plane|It flies people in the sky
+slide|You zoom down it at the park
+child|A kid
+mommy|A little kid's name for mother
+daddy|A little kid's name for father
+uncle|Your mom's brother
+water|You drink it and swim in it
+river|Water that flows to the sea
+stone|A small rock
+snack|A little bite between meals
+lunch|The meal at noon
+sugar|It makes cookies sweet
+rainy|Wet outside
+snowy|White outside in winter
+*kitten|A baby cat
+*castle|A big stone home for a queen
+*ballet|A dance on tiptoes
+*flower|A daisy is one
+*garden|Where roses grow
+*purple|The color of grape jelly
+*sister|A girl in your family
+*friend|A pal
+*rabbit|A bunny
+*bubble|A wet ball of air that pops
+*ribbon|You tie it in a bow
+*cookie|A round sweet snack with chips
+*candle|It sits on top of a birthday cake
+*dragon|A big beast in a fairy story
+*prince|The son of a king
+*pretty|Nice to look at
+*giggle|A silly little laugh
+*cuddle|A long, cozy hug
+*dancer|One who twirls on stage
+*pillow|You rest your head on it
+*teacup|You sip from it at a doll party
+*picnic|A lunch outside on a blanket
+*silver|A shiny gray metal
+*violet|A small purple flower
+*lovely|Very pretty
+*muffin|A little cake for breakfast
+*cherry|A small red fruit with a stem
+*sunset|When the sky turns pink at night
+*mitten|It keeps your hand warm
+*button|It closes your coat
+turtle|It carries its home on its back
+monkey|It swings in the trees
+spider|It has eight legs
+parrot|A bird that can talk
+school|Where you go to learn
+pencil|You write with it
+crayon|A wax stick for coloring
+summer|The hot time of the year
+winter|The cold time of the year
+spring|When flowers come up
+forest|A place with many trees
+circle|A round shape
+square|A shape with four equal sides
+yellow|The color of a banana
+mother|Mom
+father|Dad
+cousin|Your aunt's child
+family|Mom, Dad and the kids
+little|Small
+gentle|Soft and kind
+banana|A long yellow fruit
+orange|A fruit and a color
+carrot|An orange veggie that bunnies love
+butter|You spread it on toast
+cheese|A yellow food made from milk
+basket|You carry a picnic in it
+bucket|You fill it with sand at the beach
+dinner|The meal at the end of the day
+singer|One who makes music with her voice
+doctor|She helps you when you are sick

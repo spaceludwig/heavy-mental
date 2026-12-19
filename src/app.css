@@ -290,3 +290,22 @@ p,h1,h2,h3{margin:0}
 .gboard.won .gband{animation:rise .55s ease calc(var(--d)*110ms) both}
 .glives{display:inline-flex;align-items:center}
 .sw.g0,.sw.g1,.sw.g2,.sw.g3{border:1px solid var(--line)}
+
+/* featherweight: the same crossword, bigger and pinker, for a small solver */
+.games.small{border-top:0;margin-top:-8px}
+.smallhead{font:600 11.5px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding:0 2px 9px;border-bottom:1.5px solid var(--ink)}
+.game.kid{--accent:#c2317d;--soft:#fbdcec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .game.kid{--accent:#ff8fc4;--soft:#4d2239}}
+:root[data-theme="dark"] .game.kid{--accent:#ff8fc4;--soft:#4d2239}
+.xgrid.kid{gap:2px;border-radius:6px}
+.xgrid.kid .xc{font-size:clamp(20px,calc(56cqmin / var(--n,6)),36px);font-weight:700}
+.xgrid.kid .xc i{top:3px;left:4px;font-size:11.5px;font-weight:600}
+.xgrid.kid.shake{animation:shake .36s}
+.kcount{font-size:13.5px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.xhead .kcount+.link{margin-left:2px}
+.kclue{min-height:64px}
+.kclue .txt{font-size:19px;line-height:1.25;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
+.kclue .txt b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.kclist button{font-size:17px;padding:10px 0}
+.kmenu button{font-size:18px}
+.kidprose p{font-size:18px}
