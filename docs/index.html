@@ -787,7 +787,7 @@ const feather={id:'featherweight',name:'Featherweight',blurb:'A little 6×6 cros
     let dir=open().dir,pos=open().cells.find(i=>!locked(i))??open().cells[0];
     const grid=el('div',{class:'xgrid kid',style:`--n:${N}`});
     for(let i=0;i<NN;i++){const blk=P.sol[i]==='#',c=el(blk?'div':'button',{class:'xc'+(blk?' blk':''),style:`--d:${(i/N|0)+i%N}`,onpointerdown:e=>e.preventDefault()});
-      if(!blk){c.append(el('i',{},P.nums[i]?String(P.nums[i]):''),el('span'));c.addEventListener('click',()=>{if(st.done)return;if(i===pos)flip();else{pos=i;if(!has(pos,dir))flip()}paint()})}
+      if(!blk){c.append(el('i',{},P.nums[i]?String(P.nums[i]):''),el('span'));c.addEventListener('click',()=>{if(st.done)return;if(i===pos)flip();else{pos=i;const o=dir==='a'?'d':'a';if(!has(pos,dir)||(has(pos,o)&&right(P.ents[P.of[pos][dir]])&&!right(P.ents[P.of[pos][o]])))dir=o}paint()})}
       cells.push(c);grid.append(c)}
     const clueTxt=el('button',{class:'txt',onclick:()=>{flip();paint()}}),count=el('span',{class:'kcount'});
     stage.append(el('div',{class:'xhead'},el('b',{},'No. '+num(TODAY)),count,el('button',{class:'link',onclick:clueList},'All clues')),el('div',{class:'boardwrap'},grid),
@@ -808,10 +808,15 @@ const feather={id:'featherweight',name:'Featherweight',blurb:'A little 6×6 cros
       if(k.startsWith('Arrow')){const ax=k==='ArrowLeft'||k==='ArrowRight'?'a':'d',dl={ArrowLeft:-1,ArrowRight:1,ArrowUp:-N,ArrowDown:N}[k];
         let j=pos;for(;;){const r=j/N|0;j+=dl;if(j<0||j>=NN||(ax==='a'&&(j/N|0)!==r))break;if(P.sol[j]!=='#'){pos=j;break}}
         if(has(pos,ax))dir=ax;else if(!has(pos,dir))flip();return paint()}
-      if(!/^[a-z]$/.test(k)||locked(pos))return;
+      if(!/^[a-z]$/.test(k))return;
+      /* She may type the whole word or only the missing letters. On a pink square, its own letter just
+         moves on one; any other letter goes into the next square that is still open. */
+      const e=ent();let j=e.cells.indexOf(pos);
+      if(locked(pos)){if(k===st.f[pos]){if(j<e.cells.length-1)pos=e.cells[j+1];return paint()}
+        const nx=e.cells.slice(j+1).find(i=>!locked(i));if(nx==null)return;pos=nx;j=e.cells.indexOf(pos)}
       st.f[pos]=k;st.m[pos]=0;
-      const e=ent(),at=pos,j=e.cells.indexOf(pos),nx=e.cells.slice(j+1).find(i=>!locked(i)),hit=settle(at);
-      if(nx!=null)pos=nx;
+      const hit=settle(pos);
+      if(j<e.cells.length-1)pos=e.cells[j+1];
       save();
       if(all.every(i=>st.f[i]===P.sol[i]))return checkDone();
       if(hit&&right(e))return step(1,true);
