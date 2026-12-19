@@ -1,6 +1,7 @@
 # Heavy Mental
 
 Six daily word games on one static page: **Fiver**, **Hive Mind**, **Loose Ends**, **Square Deal**, **Group Think** and **Middleweight**.
+A seventh, **Featherweight**, sits under them for small solvers: a 6×6 crossword for a child who has just learned to read.
 New puzzles arrive at midnight by the player's own clock. Progress and statistics stay in the player's browser.
 
 These are original takes on familiar word-puzzle formats and are not affiliated with any newspaper.
@@ -13,7 +14,7 @@ These are original takes on familiar word-puzzle formats and are not affiliated 
 | `docs/words.csv` | The dictionary the page loads: `word,common`. |
 | `docs/puzzles/` | Weekly batches, one file per week named for its Friday (`2026-12-18.json`). |
 | `src/` | Page source (`app.js`, `app.css`, `app.html`), the standing puzzle banks in `src/data/`, and `build.py`. |
-| `tools/` | Puzzle generators and the weekly runbook. |
+| `tools/` | Puzzle generators and the weekly runbook. `kids_fill.py` and `data/kids.txt` make Featherweight. |
 | `tools/legacy/` | The one-off scripts that built the dictionary and the original banks. |
 
 ## Building
@@ -32,6 +33,23 @@ crosswords (a 12×12 for Friday and six 9×9s that get harder from Monday to Thu
 and opens a pull request.
 **Merging the pull request is the approval.** If a week has no merged batch, those two games fall back on
 their standing banks (28 crosswords, 108 boards, 30 word grids), so nothing breaks when a batch is skipped.
+
+## Featherweight
+
+A 6×6 crossword for a brand-new reader, listed on its own under the six and not counted in "six for six".
+No clock and no way to lose; a word spelled right turns pink and locks. It draws by date from a bank of 60
+grids in `src/data/kids_bank.json`.
+
+Every answer and clue comes from `tools/data/kids.txt` (`word|clue`, a leading `*` marks a favourite word;
+each grid has at least two). To add or change words, edit that file, then:
+
+```
+python3 tools/kids_fill.py      # rebuilds the 60 grids; takes several minutes
+python3 src/build.py
+```
+
+Rebuilding reshuffles which grid falls on which day. Keep the words to ones a seven-year-old knows, the clues
+short and plain, and leave out pop culture.
 
 ## Work-safe
 
