@@ -515,7 +515,77 @@ const feather={id:'featherweight',name:'Featherweight',blurb:'A little 6×6 cros
     settle(-1);paint();
     return{key,hint,result,giveUp}}};
 
-const GAMES=[fiver,hive,loose,square,group,mid],KIDS=[feather];
+/* ---------- 8. Busy Bee: Hive Mind for a brand-new reader ---------- */
+/* Words of three letters or more, and the answers are only words a seven-year-old knows (the bank carries
+   them, so the game works without the big dictionary). Every answer shows as a row of blanks, so she can see
+   how many are left and how long they are. Other real words are welcomed as bonus words, never required. */
+const KRANKS=[[0,'New Bee'],[.15,'Buzzing'],[.3,'Busy Bee'],[.5,'Honey Maker'],[.75,'Super Bee'],[1,'Queen Bee']],KWIN=3;
+const kbeePick=day=>pick(D.kb,day,'busybee');
+const kneed=P=>KRANKS.map(([f],i)=>i?Math.max(i,Math.ceil(P.w.length*f)):0);
+const krank=(P,n)=>{let r=0;kneed(P).forEach((x,i)=>{if(n>=x)r=i});return r};
+const busy={id:'busy-bee',name:'Busy Bee',blurb:'Seven letters. Find the little words hiding in the hive.',hintLabel:'Help',kid:true,cls:'kid bee',
+  isOver:()=>{const s=G('kbee');return !!(s.over||s.all)},
+  status(){const s=G('kbee'),n=s.f?s.f.length:0;if(s.won)return{s:'done',t:KRANKS[krank(kbeePick(TODAY),n)][1]};if(s.over)return{s:'lost',t:'Shown'};return n?{s:'going',t:plural(n,'word')}:{s:'new',t:''}},
+  rules:()=>el('div',{class:'prose kidprose'},
+    el('p',{},'Make words with the letters in the hive. Tap the letters, then tap ',el('b',{},'Enter'),'.'),
+    el('p',{},'Every word needs the letter in the middle. Words can be three letters or more.'),
+    el('p',{},'You can use a letter more than once.'),
+    el('p',{},'The blanks show the words that are hiding. Find half of them to be a ',el('b',{},'Honey Maker'),'!'),
+    el('p',{},'Stuck? Tap ',el('b',{},'Help'),' to see a first letter.')),
+  answers(d){const P=kbeePick(d),mine=d===TODAY?(G('kbee').f||[]):null;return el('div',{class:'prose'},
+    el('p',{},`Letters: ${P.L.toUpperCase().split('').join(' ')} (middle ${P.L[0].toUpperCase()}). ${P.w.length} words.`+(mine?` You found ${mine.length}.`:'')),
+    el('div',{class:'words'},P.w.map(w=>el('div',{class:(new Set(w).size===7?'pg':'')+(mine&&!mine.includes(w)?' no':'')},w))))},
+  dist:{order:['All by myself','With help'],label:'Honey Maker or better'},
+  mount(stage,api){
+    const P=kbeePick(TODAY),c=P.L[0],N=P.w.length,need=kneed(P),st=G('kbee');st.f=st.f||[];st.b=st.b||[];st.h=st.h||[];st.o=st.o||[...P.L.slice(1)];
+    let w='';loadDict().catch(()=>{});
+    const over=()=>!!(st.over||st.all),rk=()=>krank(P,st.f.length),full=x=>new Set(x).size===7;
+    const rankName=el('b'),pts=el('span',{class:'pts'}),track=el('span',{class:'track'},KRANKS.map(()=>el('i',{class:'tick'})));
+    const rankBtn=el('button',{class:'rank','aria-label':'Show badges',onclick:ranks},rankName,track,pts);
+    const word=el('div',{class:'hword','aria-live':'polite'});
+    const hexes=Array.from({length:7},(_,i)=>el('button',{class:'hex h'+i,onpointerdown:e=>e.preventDefault(),onclick:()=>key(i?st.o[i-1]:c)}));
+    const comb=el('div',{class:'comb'},hexes),board=el('div',{class:'kboard'}),bonus=el('p',{class:'deep'});
+    stage.append(el('div',{class:'hive'},rankBtn,word,comb,
+      el('div',{class:'ctl'},el('button',{class:'pill',onclick:()=>key('Backspace')},'Rub out'),el('button',{class:'pill','aria-label':'Mix up the letters',onclick:shuffle},'Mix'),el('button',{class:'pill pri',onclick:()=>key('Enter')},'Enter')),
+      board,bonus));
+    const lens=[...new Set(P.w.map(x=>x.length))];
+    function paint(){const r=rk();rankName.textContent=KRANKS[r][1];pts.textContent=`${st.f.length} of ${N}`;
+      [...track.children].forEach((d,i)=>d.className='tick'+(i<=r?' on':'')+(i===r?' now':''));
+      word.className='hword'+(over()?'':' live');
+      word.replaceChildren(...(w?[...w].map(ch=>el('span',{class:ch===c?'c':''},ch)):[el('span',{class:'ph'},st.all?'You found every word!':over()?'Here are all the words.':'Tap the letters')]));
+      hexes.forEach((h,i)=>h.textContent=i?st.o[i-1]:c);
+      board.replaceChildren(...lens.map(l=>el('div',{class:'krow'},el('span',{class:'klen'},l+' letters'),el('div',{class:'kws'},P.w.filter(x=>x.length===l).map(x=>{
+        const got=st.f.includes(x),show=got||st.over;return el('span',{class:'kw'+(got?' got':st.over?' miss':''),'aria-label':show?x:`${l} letters, not found yet`},[...x].map((ch,i)=>el('i',{},show||(i===0&&st.h.includes(x))?ch:'')))})))));
+      bonus.textContent=st.b.length?'Bonus words: '+st.b.join(', '):''}
+    function shuffle(){comb.classList.add('shuf');setTimeout(()=>{for(let j=5;j>0;j--){const k=Math.floor(Math.random()*(j+1));[st.o[j],st.o[k]]=[st.o[k],st.o[j]]}save();paint();comb.classList.remove('shuf')},reduce?0:160)}
+    function key(k){if(over())return;if(k==='Enter')return submit();if(k==='Backspace'){w=w.slice(0,-1);return paint()}if(k.length===1&&P.L.includes(k)&&w.length<12){w+=k;paint()}}
+    function add(x,quiet){const before=rk();st.f.push(x);const after=rk();
+      if(!quiet)toast(full(x)?'Super word! You used every letter!':after>before?`New badge: ${KRANKS[after][1]}!`:['Yes!','Nice one!','Buzz, buzz!','You got it!','Good spelling!'][st.f.length%5]);
+      if(after>=KWIN&&!st.won){st.won=true;record('busy-bee',true,st.help?'With help':'All by myself');comb.classList.add('won');if(st.f.length===N)st.all=true;save();paint();api.finish(result());return true}
+      if(st.f.length===N&&!st.all){st.all=true;save();paint();api.finish(result());return true}
+      return false}
+    function submit(){const x=w;w='';
+      if(!x){paint();return}
+      if(x.length<3)toast('Too short. Three letters or more.');
+      else if(!x.includes(c))toast(`Use the middle letter, ${c.toUpperCase()}!`);
+      else if(st.f.includes(x)||st.b.includes(x))toast('You found that one already.');
+      else if(P.w.includes(x)){if(add(x))return}
+      else if(COMMON&&COMMON.has(x)){st.b.push(x);toast('A bonus word! Clever.')}
+      else toast("That's not one of my words. Try another!");
+      save();paint()}
+    function ranks(){const r=rk();sheet('Badges',el('div',{class:'prose kidprose'},el('p',{},`You found ${st.f.length} of ${N} words.`),el('div',{class:'ranks'},KRANKS.map(([f,n],i)=>[el('span',{class:i===r?'me':''},n),el('span',{class:i===r?'me':''},plural(need[i],'word'))]))))}
+    function hint(){const left=P.w.filter(x=>!st.f.includes(x));if(!left.length)return toast('Nothing left to find!');
+      const cold=left.filter(x=>!st.h.includes(x)),act=(label,fn)=>el('button',{onclick:()=>{closeSheet();st.help=true;fn();save();paint()}},label);
+      sheet('Help',el('div',{class:'menu kmenu'},el('p',{class:'fine'},'Everybody needs a little help sometimes.'),
+        cold.length>0&&act('Show me a first letter',()=>st.h.push(cold[0])),
+        act('Show me a whole word',()=>{add((left.find(x=>st.h.includes(x))||left[0]),true)})))}
+    function result(){const r=rk();return{won:!!st.won,head:st.all?'Queen Bee!':st.won?KRANKS[r][1]+'!':'Here are the words.',
+      sub:st.won?`${st.f.length} of ${N} words${st.help?', with a little help':''}.`+(st.all?'':' Keep going if you like!'):'A new hive comes tomorrow.',
+      share:`Heavy Mental · Busy Bee No. ${num(TODAY)}\n${KRANKS[r][1]} · ${st.f.length} of ${N} words 🐝`}}
+    paint();
+    return{key,hint,result,hasResult:()=>!!st.won,giveUp(){st.over=true;if(!st.won)record('busy-bee',false);save();w='';paint()}}}};
+
+const GAMES=[fiver,hive,loose,square,group,mid],KIDS=[feather,busy];
 /*DEBUG*/
 
 /* ---------- sheets shared by every game ---------- */
@@ -545,7 +615,8 @@ function aboutSheet(){sheet('About',el('div',{class:'prose'},
   el('p',{},'Six word puzzles, new every midnight by your own clock.'),
   el('p',{},"Each day's set is drawn by date, so everyone who opens this page on the same day gets the same puzzles, and yesterday's answers are always on file under More."),
   el('p',{},'Fiver, Hive Mind and Square Deal draw from banks that take a year or more to repeat. Middleweight, Loose Ends and Group Think get new hand-checked puzzles each week; when a week has none, they fall back on a bank of 28 crosswords, 108 boards and 30 word grids.'),
-  el('p',{},'Featherweight is for small solvers: a 6×6 crossword made only from words a new reader knows, with no clock and no way to lose. It draws from a bank of 60 grids.'),
+  el('p',{},'Featherweight is a crossword for small solvers: a 6×6 crossword made only from words a new reader knows, with no clock and no way to lose. It draws from a bank of 60 grids.'),
+  el('p',{},'Busy Bee is Hive Mind for the same solver: words of three letters or more, and the words to find are all ones a seven-year-old knows. It draws from a bank of 120 hives.'),
   el('p',{},'The word lists are kept work-safe: nothing crude, explicit or insulting is used as an answer, and the worst of it is not accepted at all.'),
   el('p',{},'Progress and statistics are stored in this browser only.'),
   el('p',{class:'fine'},'These are original takes on familiar word-puzzle formats and are not affiliated with any newspaper. Masthead lettering: Pastor of Muppets, a freeware font by Ray Larabie.')))}
@@ -572,7 +643,7 @@ function refreshBar(){const g=cur.g;if(g&&cur.hintBtn)cur.hintBtn.textContent=g.
 function openGame(g){document.title=g.name;
   const stage=el('div',{class:'stage'});
   const hintBtn=el('button',{class:'chip',onclick:()=>{const i=cur.inst;if(!i)return;g.isOver()?resultSheet(g,i.result(),false):i.hint()}},g.hintLabel||'Hint');
-  app.replaceChildren(el('div',{class:'game'+(g.kid?' kid':'')},el('div',{class:'bar'},el('a',{class:'back',href:'#','aria-label':'All games'},'‹'),el('h1',{},g.name),
+  app.replaceChildren(el('div',{class:'game'+(g.kid?' '+(g.cls||'kid'):'')},el('div',{class:'bar'},el('a',{class:'back',href:'#','aria-label':'All games'},'‹'),el('h1',{},g.name),
     el('button',{class:'chip',onclick:()=>sheet('How '+g.name+' works',g.rules())},'Rules'),hintBtn,el('button',{class:'chip',onclick:()=>moreSheet(g)},'More')),stage));
   cur.g=g;cur.hintBtn=hintBtn;
   const go=()=>{if(cur.g!==g)return;stage.replaceChildren();

@@ -309,3 +309,19 @@ p,h1,h2,h3{margin:0}
 .kclist button{font-size:17px;padding:10px 0}
 .kmenu button{font-size:18px}
 .kidprose p{font-size:18px}
+
+/* busy bee: the hive in honey colours, with every answer shown as a row of blanks */
+.game.bee{--accent:#a86a00;--soft:#fbeccb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .game.bee{--accent:#f2bd3d;--soft:#4a3a12}}
+:root[data-theme="dark"] .game.bee{--accent:#f2bd3d;--soft:#4a3a12}
+.game.bee .rank .pts{min-width:4.6em;font-size:14px;color:var(--accent)}
+.game.bee .hex{font-size:30px}
+.game.bee .pill{font-size:16px;padding:12px 22px}
+.kboard{width:100%;display:flex;flex-direction:column;gap:10px;padding:4px 2px 2px}
+.krow{display:grid;grid-template-columns:4.6em 1fr;gap:8px;align-items:start}
+.klen{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:5px}
+.kws{display:flex;flex-wrap:wrap;gap:8px 14px}
+.kw{display:inline-flex;gap:3px}
+.kw i{width:17px;height:24px;border-bottom:2px solid var(--muted);font:700 17px/22px var(--body);text-align:center;text-transform:uppercase;color:var(--muted)}
+.kw.got i{border-color:transparent;color:var(--accent)}
+.kw.miss i{border-color:transparent}

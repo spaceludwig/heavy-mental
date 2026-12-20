@@ -261,3 +261,5 @@ To replace a whole grid, refill it, re-run `assemble`, and push. Still never mer
   year. Refilling them means re-running `tools/legacy/gen_lb.py` or `gen_bee.py` from inside `tools/data/`.
 - Featherweight (60 grids for a new reader) is not part of the weekly run. Its words and clues live in
   `tools/data/kids.txt`; `python3 tools/kids_fill.py` rebuilds the bank. See the README.
+- Busy Bee (120 hives for a new reader) is not part of the weekly run either. Its answer words live in
+  `tools/data/kids_hive.txt`; `python3 tools/kids_hive.py` rebuilds the bank. See the README.

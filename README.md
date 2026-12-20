@@ -1,7 +1,7 @@
 # Heavy Mental
 
 Six daily word games on one static page: **Fiver**, **Hive Mind**, **Loose Ends**, **Square Deal**, **Group Think** and **Middleweight**.
-A seventh, **Featherweight**, sits under them for small solvers: a 6×6 crossword for a child who has just learned to read.
+Two more sit under them for small solvers, made for a child who has just learned to read: **Featherweight**, a 6×6 crossword, and **Busy Bee**, a gentler Hive Mind.
 New puzzles arrive at midnight by the player's own clock. Progress and statistics stay in the player's browser.
 
 These are original takes on familiar word-puzzle formats and are not affiliated with any newspaper.
@@ -14,7 +14,7 @@ These are original takes on familiar word-puzzle formats and are not affiliated 
 | `docs/words.csv` | The dictionary the page loads: `word,common`. |
 | `docs/puzzles/` | Weekly batches, one file per week named for its Friday (`2026-12-18.json`). |
 | `src/` | Page source (`app.js`, `app.css`, `app.html`), the standing puzzle banks in `src/data/`, and `build.py`. |
-| `tools/` | Puzzle generators and the weekly runbook. `kids_fill.py` and `data/kids.txt` make Featherweight. |
+| `tools/` | Puzzle generators and the weekly runbook. `kids_fill.py` and `data/kids.txt` make Featherweight; `kids_hive.py` and `data/kids_hive.txt` make Busy Bee. |
 | `tools/legacy/` | The one-off scripts that built the dictionary and the original banks. |
 
 ## Building
@@ -50,6 +50,21 @@ python3 src/build.py
 
 Rebuilding reshuffles which grid falls on which day. Keep the words to ones a seven-year-old knows, the clues
 short and plain, and leave out pop culture.
+
+## Busy Bee
+
+Hive Mind for the same small solver, listed beside Featherweight. Seven letters, words of three letters or
+more, and every word to find is one a seven-year-old knows. The answers show as rows of blanks; finding half
+makes her a Honey Maker. Other real words are accepted as bonus words. It draws by date from 120 hives in
+`src/data/kids_bee.json`.
+
+The answer words are `tools/data/kids_hive.txt` plus the Featherweight words. To add or change words, edit
+that file, then:
+
+```
+python3 tools/kids_hive.py      # rebuilds the 120 hives; takes a few seconds
+python3 src/build.py
+```
 
 ## Work-safe
 
