@@ -263,3 +263,5 @@ To replace a whole grid, refill it, re-run `assemble`, and push. Still never mer
   `tools/data/kids.txt`; `python3 tools/kids_fill.py` rebuilds the bank. See the README.
 - Busy Bee (120 hives for a new reader) is not part of the weekly run either. Its answer words live in
   `tools/data/kids_hive.txt`; `python3 tools/kids_hive.py` rebuilds the bank. See the README.
+- Step Change, Under Wraps, Mixed Signals and Flyweight draw from standing banks and are not part of the
+  weekly run. `tools/more_games.py` rebuilds three of them; Under Wraps is `src/data/crypt_lines.txt`. See the README.

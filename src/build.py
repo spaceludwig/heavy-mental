@@ -25,12 +25,28 @@ kb=json.loads(rd(D,'kids_bee.json'))
 for p in kb:
     L=p['L']; assert len(L)==7 and len(set(L))==7 and 's' not in L and len(set(p['w']))==len(p['w'])>=14,L
     for w in p['w']: assert len(w)>=3 and L[0] in w and set(w)<=set(L),(L,w)
-DATA={'logo':json.loads(rd(D,'logo.json')),'gt':gt,'five':' '.join(five),'bee':json.loads(rd(D,'bee_bank.json')),'lb':json.loads(rd(D,'lb_bank.json')),'st':st,'xw':xw,'kx':kx,'kb':kb}
+lad=json.loads(rd(D,'ladder_bank.json'))
+for p in lad:
+    assert 4<=len(p)<=7 and len({len(w) for w in p})==1,p
+    for a,b in zip(p,p[1:]): assert sum(x!=y for x,y in zip(a,b))==1,p
+mini=json.loads(rd(D,'mini_bank.json'))
+for p in mini:
+    ws=[]
+    for lines in (p['g'],[''.join(p['g'][r][c] for r in range(5)) for c in range(5)]):
+        for l in lines: ws+=[w for w in re.findall(r'[a-z]+',l) if len(w)>1]
+    assert len(p['g'])==5 and len(set(ws))==len(ws) and set(ws)==set(p['c']) and min(map(len,ws))>=3,p['g']
+mix=json.loads(rd(D,'mix_bank.json'))
+for p in mix:
+    assert sorted(w[i] for w,s,i in p['w'])==sorted(p['f']) and all(sorted(w)==sorted(s) and w!=s for w,s,i in p['w']),p
+cr=[l.strip() for l in rd(D,'crypt_lines.txt').split('\n') if l.strip()]
+for l in cr: assert 28<=len(l)<=92 and len(set(c for c in l.lower() if c.isalpha()))>=12 and max(map(len,l.split()))<=13,l
+assert len(set(cr))==len(cr)
+DATA={'logo':json.loads(rd(D,'logo.json')),'gt':gt,'five':' '.join(five),'bee':json.loads(rd(D,'bee_bank.json')),'lb':json.loads(rd(D,'lb_bank.json')),'st':st,'xw':xw,'kx':kx,'kb':kb,'lad':lad,'mini':mini,'mix':mix,'cr':cr}
 js=rd(H,'app.js').replace('/*DATA*/null',json.dumps(DATA,separators=(',',':'),ensure_ascii=False))
 out=os.path.join(R,'docs','index.html')
 if '--debug' in sys.argv:
     out=sys.argv[sys.argv.index('--debug')+1]
-    js=js.replace('/*DEBUG*/','window.__hm={pick,kidPick,kbeePick,midPick,groupPick,D,looseBoard,bee,xw,BX,loadBatches,get TODAY(){return TODAY},set TODAY(v){TODAY=v}};')
+    js=js.replace('/*DEBUG*/','window.__hm={pick,kidPick,kbeePick,ladPick,flyPick,mixPick,crPick,crKey,midPick,groupPick,D,looseBoard,bee,xw,BX,loadBatches,get TODAY(){return TODAY},set TODAY(v){TODAY=v}};')
 html=rd(H,'app.html').replace('/*CSS*/',rd(H,'app.css')).replace('/*JS*/',js)
 open(out,'w',encoding='utf-8').write(html)
-print('built',out,len(html),'bytes;',len(xw),'crosswords,',len(st),'boards,',len(gt),'word grids,',len(kx),'kids grids,',len(kb),'kids hives')
+print('built',out,len(html),'bytes;',len(xw),'crosswords,',len(st),'boards,',len(gt),'word grids,',len(kx),'kids grids,',len(kb),'kids hives,',len(lad),'ladders,',len(mini),'minis,',len(mix),'anagram chains,',len(cr),'lines')

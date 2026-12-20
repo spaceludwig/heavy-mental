@@ -1,0 +1,56 @@
+# Mixed Signals themes: label | words. Read by tools/more_games.py. Words are 4 to 8 letters, single, lowercase.
+# The tool picks a final word of 5 or 6 letters from the list and one scrambled word for each of its letters.
+In the kitchen | ladle whisk spoon kettle grater teapot skillet colander spatula toaster apron
+On the farm | tractor stable pasture rooster harvest donkey sheep goose fence field wheat orchard
+At the beach | towel shell sandal surfer bucket seagull sunburn castle tide lifeguard cooler
+Under canvas | tent lantern compass kindling canoe backpack campfire hammock trail stove
+In the woods | maple birch cedar willow spruce aspen poplar walnut cypress hickory
+On the wing | robin eagle finch heron raven parrot pigeon falcon sparrow pelican
+In the fruit bowl | apple mango peach lemon grape melon cherry banana papaya apricot
+At the office | stapler printer folder memo laptop binder deadline meeting coffee invoice
+At the airport | runway ticket luggage customs pilot gate delay terminal passport boarding
+In the wardrobe | jacket scarf glove shirt boots sweater belt collar pocket zipper
+On the palette | purple orange yellow green indigo violet crimson scarlet maroon olive amber coral
+Good sports | tennis hockey soccer rugby boxing rowing cricket fencing archery golf
+On the road | detour signal tunnel bridge traffic highway shoulder exit pothole median
+Green fingers | trowel shovel hose mulch compost seedling trellis weeds pruner rake
+Just desserts | cookie brownie pudding sundae eclair tart custard sorbet trifle fudge
+Under the big top | clown juggler trapeze acrobat circus lion popcorn stilts cannon tumbler unicycle elephant
+Body parts | elbow ankle wrist shoulder knuckle thumb spine heel temple shin
+Take a seat | sofa table chair dresser bench stool cabinet bookcase ottoman futon desk
+Hard at work | baker pilot nurse plumber teacher farmer dentist lawyer chef tailor barber welder
+Rise and shine | bacon toast waffle cereal bagel omelet yogurt muffin pancake syrup juice
+Sheet music | tempo chord melody rhythm octave harmony pitch verse chorus treble
+Storming the castle | moat tower dungeon throne turret knight banner armor gate rampart
+Yo ho ho | parrot treasure plank anchor galleon compass cannon island captain
+Deep winter | mitten sled icicle blizzard scarf frost snowman cocoa fireplace skates
+Back to school | pencil eraser ruler recess locker teacher homework desk chalk backpack
+A day at the zoo | zebra giraffe monkey panda tiger hippo penguin gorilla camel otter
+Say it with flowers | tulip daisy lilac orchid poppy violet peony lily iris jasmine marigold
+Money matters | budget salary wallet invoice receipt interest savings profit dollar banker ledger refund credit
+About time | minute second hour decade century season weekend moment month
+Toy box | puzzle marble kite doll robot blocks teddy scooter rattle crayon
+Getting around | train ferry tram bicycle scooter subway taxi canoe glider rocket
+Room by room | kitchen attic cellar pantry bedroom hallway garage study porch nursery
+Material world | cotton linen velvet denim satin wool fleece tweed silk flannel
+Whodunit | alibi motive suspect witness sleuth culprit evidence mystery verdict warrant disguise shadow theory
+Say cheese | camera lens shutter flash tripod focus frame filter zoom portrait
+Plain sailing | anchor rudder harbor tiller captain compass voyage lifeboat starboard sailor
+Fired up | grill charcoal skewer burger tongs smoke ribs mustard relish brisket
+Royal flush | crown throne palace prince queen scepter castle court herald duchess
+Sew what | needle thimble button stitch thread bobbin pattern fabric seam
+Mixed feelings | anger relief envy pride delight sorrow wonder dread glee panic
+Cat people | whisker purr tabby kitten claw litter siamese pounce collar yarn
+Welcome to the jungle | vine monkey parrot jaguar canopy python toucan orchid river sloth
+Dry spell | cactus camel dune oasis mirage scorpion lizard canyon mesa drought
+Far north | igloo walrus glacier tundra seal iceberg narwhal parka sled aurora
+Hot off the press | headline column editor byline comic crossword deadline press scoop
+Table for two | menu waiter napkin table dessert chef entree bill starter
+Many happy returns | candle balloon present cake party wish ribbon card guest banner
+Trick or treat | pumpkin ghost witch candy costume spider cobweb skeleton broom mask
+Do the math | fraction angle decimal equation digit graph average radius prime
+No pain, no gain | treadmill barbell squat plank locker towel sweat weights bench stretch
+Picnic weather | basket blanket sandwich ants lemonade cooler grapes napkin thermos park
+All aboard | platform ticket whistle track porter carriage timetable signal tunnel luggage
+Under the hood | wrench jack tire engine hood bumper spark brake muffler
+Gone fishing | hook reel bait lure tackle bobber worm pier catch
