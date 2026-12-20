@@ -170,23 +170,36 @@ Write `work/groups.json`: a list of seven puzzles, Friday first, each with four 
 to sneaky.
 
 ```
-[{"g": [{"n": "Organs", "w": ["LIVER","HEART","LUNG","SPLEEN"]},
-        {"n": "Beans", "w": ["KIDNEY","PINTO","BLACK","LIMA"]},
-        {"n": "Shades of blue", "w": ["NAVY","ROYAL","BABY","POWDER"]},
-        {"n": "___ shower", "w": ["BRIDAL","METEOR","APRIL","COLD"]}]}]
+[{"g": [{"n": "They do the heavy lifting", "w": ["CRANE","HOIST","WINCH","PULLEY"]},
+        {"n": "Complain", "w": ["GRIPE","MOAN","CARP","BEEF"]},
+        {"n": "Birds that are also verbs", "w": ["DUCK","SWALLOW","QUAIL","GROUSE"]},
+        {"n": "Black___", "w": ["BIRD","MAIL","SMITH","JACK"]}]}]
 ```
+
+The owner found the first grids too easy: the categories were on the nose ("Fish", "Organs", "Fingers"),
+so the groups sorted themselves. The bar is higher now.
 
 What makes one good:
 
-- **Fakeouts are the point.** At least three words in every grid should look at home in a second group
-  (KIDNEY with the organs, NAVY with the beans, BABY with the showers). A grid with no overlaps is a
+- **At most one plain category per grid**, and even that one needs a trap in it. The other three should be
+  oblique: what the things have (teeth, rings, an eye), what is done to them (broken, cast, drawn), a second
+  meaning (birds that are also verbs), a missing word, a sound, or a hidden word.
+- **Build a decoy theme across the grid.** Five or six words should seem to share something that is not a
+  category at all (six birds, of which four are verbs and one follows "Black"). The obvious first guess
+  should be wrong.
+- **Fakeouts are the point.** At least five words in every grid should look at home in a second group, and
+  every group should hold at least one word that pulls harder toward another. A grid with no overlaps is a
   sorting exercise; rewrite it.
+- **No free group.** If four words can only go together and nothing else tempts them, that group is a gift.
+  One anchor word that fits nowhere else is fine; four are not.
 - **Exactly one solution.** For each group, list every one of the sixteen words that could belong to it.
   At least one group must have exactly four candidates, and working outward from it must force every other
   word into a single home. If two different sortings both work, change a word.
-- **Order the groups plain to sneaky.** The first is a straight category. The last is usually wordplay:
-  a missing word (`___ shower`, `Super___`), homophones, anagrams, hidden words, palindromes, words with
-  two pronunciations. Aim for one wordplay group in most grids, never four straight categories all week.
+- **Order the groups plain to sneaky.** The last is usually wordplay: a missing word (`Black___`,
+  `___chair`), homophones, anagrams, hidden words, palindromes, words with two pronunciations. Every grid
+  should have one.
+- **Check real-world overlaps, not only your intended ones.** Jupiter has rings; a ballot is cast; a cyclone
+  has an eye. If a word truly fits a group you did not put it in, the grid has two answers.
 - The category name is shown only after the group is found, so make it short and exact. Once revealed it
   should feel obvious and fair, never a stretch.
 - Words are single words of 2 to 10 capital letters, common enough that nobody loses for not knowing one.
