@@ -1,0 +1,96 @@
+# Busy Bee answer words: words a seven-year-old new reader knows, 3 to 8 letters, read by tools/kids_hive.py.
+# Space- or line-separated. The hives never use S, so words with an S are left out.
+# The Featherweight words in kids.txt are added automatically.
+
+# sight words and little words
+a and the for but not you are can all our her him his one two how who why now new get got put out off too any
+may way day did had has let yet ago own who its old big way yes nor few far
+about after again also back been before came come could down each even ever every from give good here into just
+know like look made make many more much must need never next only open other over play pull ran ride right
+take than that them then they this time took under upon very want well went were what when where which while
+will with work would your yell bye hello
+
+# animals
+ant ape bat bee bug cat cow cub doe dog eel elk emu ewe fox hen hog owl pig pup ram rat yak
+bear bird boar bull calf clam colt crab crow deer dove duck fawn flea foal frog goat hare kid lamb lark lion
+mole moth mule newt pony puma toad wolf worm wren
+camel chick eagle goose horse koala lemur llama moose mouse otter panda puppy robin tiger whale zebra
+beaver bunny donkey ferret gerbil kitten lizard monkey parrot piglet rabbit turkey turtle walrus
+chicken dolphin giraffe gorilla hamster leopard lobster peacock penguin pelican raccoon reindeer unicorn ladybug
+beetle cricket cattle tadpole puffin poodle beagle kangaroo cheetah buffalo octopus
+
+# body
+arm ear eye hip jaw leg lip rib toe
+back body bone cheek chin face feet foot hair hand head heel knee nail neck nose palm skin toes tooth
+belly elbow thumb ankle teeth tummy mouth heart
+finger tongue
+
+# food
+egg fig ham jam nut pea pie tea yam bun
+bean beef cake corn date food lime loaf meal meat milk mint pear plum rice roll taco tuna corn bread
+apple berry candy cream crumb dough fruit grape gravy honey jelly juice lemon mango melon olive onion pasta
+peach pizza salad toast treat
+banana butter carrot celery cereal cherry cookie muffin noodle orange pepper pickle potato tomato waffle
+pancake popcorn pretzel pudding cupcake biscuit cracker oatmeal walnut peanut coconut apricot raisin dinner
+lunch picnic
+
+# home and things
+bag bed bib bin bow box can cap cot cup fan hat jar jug key lid map mat mop mug net pan pen pin pot rag rug tap
+tub toy van wig
+ball bath bell bike boat book boot bowl card cart chair coat comb crib desk dish doll door drum flag fork gate
+gift glue home horn kite lamp lock mail nail note oven pail pipe quilt ring robe roof room rope sink tent tire
+tool towel tray wall yard
+apron bench blanket broom brush clock couch crown dress glove house jacket ladder mitten paper pencil pillow
+plate radio robot spoon table tower wagon wheel window zipper button bucket candle hammer helmet kettle
+ribbon puzzle rocket teapot trumpet violin piano guitar banjo flute tuba
+bottle bubble crayon marker eraser letter number sticker
+blender cradle cupboard curtain doorbell mailbox pajama teddy
+
+# nature
+air bud dew fog ice mud oak sea sky sun
+bark bush cave clay dirt dust fern fire hill lake land leaf moon pond pool rain rock root sand seed snow star
+tide tree wave wind wood
+acorn cloud field flame grass maple ocean petal plant river stone storm stick trail tulip daisy lilac
+bloom
+flower forest garden island jungle meadow puddle rainbow sunset valley winter summer autumn spring
+weather thunder pebble
+
+# people and family
+aunt baby boy dad girl kid king mom mum man men pal
+child daddy mommy uncle queen bride
+brother cousin doctor family father farmer friend mother nanny people pirate prince teacher
+grandma grandpa baker
+
+# colors and shapes
+red tan blue gold pink gray
+black brown green white
+orange purple yellow violet silver
+circle heart oval cube cone line dot
+
+# numbers and time
+one two ten six
+four five nine zero
+three seven eight eleven twelve twenty thirty fifty hundred
+day week year noon night today
+hour minute month morning evening tonight birthday
+
+# doing words
+add ask ate bake beg bit bite blow boil bump buzz call carry catch chew chop clap climb come cook cry cut
+dance dig dip draw drew drink drip drive drop dry eat fall feed feel fell fill find fit fix float fly fold
+fry give glow grab grew grin grow hang help hid hide hit hold hop hug hum hunt jog jump keep kick knit knock
+laugh lay lick lift like live look love made make melt mix nap nod open paint pat pay peek pet pick plan
+plant play pop pour pull pump push read reach rest ride ring roar rock roll row rub run sat tap tear tell
+think throw tie tip tickle trip tug turn wag wait wake walk want wash wave wear win wink wipe wish write
+wrote zip zoom bounce giggle wiggle tumble cuddle bake
+baking eating hiding riding biking making taking going doing playing reading jumping running hopping
+napping dancing cooking looking helping talking walking drawing painting writing rolling falling kicking
+digging hugging clapping baked jumped played helped liked loved looked cooked opened rained hopped kicked
+painted waited walked talked rolled named picked pulled turned wanted petted hugged tapped tugged clapped
+
+# describing words
+bad big dim dry fat fun hot icy mad new odd old raw red sad shy wet
+bald bare cold cozy cute dark deep fair fine full glad good hard high kind late lazy long loud neat nice
+pink poor real rich ripe safe soft tall tame thin tidy tiny warm weak wide wild
+angry brave clean curly dirty early empty fancy funny giant happy heavy jolly lucky merry messy muddy noisy
+pretty quiet rainy ready round silly sleepy sunny sweet windy yummy little better bigger taller older colder
+warmer longer gentle hungry lovely purple fluffy bumpy cheerful helpful careful playful
