@@ -554,7 +554,7 @@ const busy={id:'busy-bee',name:'Busy Bee',blurb:'Seven letters. Find the little 
       word.className='hword'+(over()?'':' live');
       word.replaceChildren(...(w?[...w].map(ch=>el('span',{class:ch===c?'c':''},ch)):[el('span',{class:'ph'},st.all?'You found every word!':over()?'Here are all the words.':'Tap the letters')]));
       hexes.forEach((h,i)=>h.textContent=i?st.o[i-1]:c);
-      board.replaceChildren(...lens.map(l=>el('div',{class:'krow'},el('span',{class:'klen'},l+' letters'),el('div',{class:'kws'},P.w.filter(x=>x.length===l).map(x=>{
+      board.replaceChildren(...lens.map(l=>el('div',{class:'kbrow'},el('span',{class:'klen'},l+' letters'),el('div',{class:'kws'},P.w.filter(x=>x.length===l).map(x=>{
         const got=st.f.includes(x),show=got||st.over;return el('span',{class:'kw'+(got?' got':st.over?' miss':''),'aria-label':show?x:`${l} letters, not found yet`},[...x].map((ch,i)=>el('i',{},show||(i===0&&st.h.includes(x))?ch:'')))})))));
       bonus.textContent=st.b.length?'Bonus words: '+st.b.join(', '):''}
     function shuffle(){comb.classList.add('shuf');setTimeout(()=>{for(let j=5;j>0;j--){const k=Math.floor(Math.random()*(j+1));[st.o[j],st.o[k]]=[st.o[k],st.o[j]]}save();paint();comb.classList.remove('shuf')},reduce?0:160)}
